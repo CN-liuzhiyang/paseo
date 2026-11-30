@@ -1,5 +1,0 @@
-{"type":"thread_started","provider":"codex","sessionId":"ca71dd4e-b6b7-4d23-bb28-ad4c4ad42616"}
-{"type":"turn_started","provider":"codex"}
-{"type":"timeline","provider":"codex","item":{"type":"assistant_message","text":"DIGEST"}}
-{"type":"timeline","provider":"codex","item":{"type":"assistant_message","text":"-OK"}}
-{"type":"turn_completed","provider":"codex","usage":{"inputTokens":1,"outputTokens":1}}

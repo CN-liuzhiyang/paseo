@@ -1,5 +1,0 @@
-{"type":"thread_started","provider":"codex","sessionId":"f4a9a424-c639-4e9a-b722-ecd5ca8ea8ef"}
-{"type":"turn_started","provider":"codex"}
-{"type":"timeline","provider":"codex","item":{"type":"assistant_message","text":"MISSIN"}}
-{"type":"timeline","provider":"codex","item":{"type":"assistant_message","text":"G-OK"}}
-{"type":"turn_completed","provider":"codex","usage":{"inputTokens":1,"outputTokens":1}}
