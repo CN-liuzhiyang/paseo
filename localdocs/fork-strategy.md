@@ -292,3 +292,8 @@ and stage 2 (app forms, including reviewed fixes and regression coverage) to
 216 files / 18100 lines after the v0.16.2 sync removed an obsolete signing
 backport and a comment-only patch. The remaining 216 files / 18086 lines include
 interface adaptations and agent-loading regression assertions for restored usage.
+
+The v0.18.1 repair raises the file limit to 226 and keeps the line limit at 18100. The sync flow validates the committed `HEAD` before committing the
+repair. After removing generated test artifacts and obsolete finish-subscription
+helpers, the repaired tree uses 210 files and 17001 lines. Restore the 216-file
+limit once the cleanup is part of the committed sync.
