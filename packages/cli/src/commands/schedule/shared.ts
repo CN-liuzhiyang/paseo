@@ -248,7 +248,8 @@ function resolveScheduleTarget(args: {
   if (hasExplicitNewAgentOption) {
     throw {
       code: "INVALID_TARGET",
-      message: "--provider/--mode/--thinking/--workspace can only be used with a new-agent target",
+      message:
+        "--provider/--mode/--thinking/--workspace/--archive-on-finish can only be used with a new-agent target",
       details: "Use --target new-agent or omit --target to create a new agent automation",
     } satisfies CommandError;
   }
@@ -282,6 +283,7 @@ export function parseScheduleCreateInput(
     thinking?: string;
     cwd?: string;
     workspace?: string;
+    archiveOnFinish?: boolean;
     host?: string;
     daemonTarget: import("../../utils/daemon-target.js").DaemonTarget;
     maxRuns?: string;
@@ -353,7 +355,8 @@ function parseCreateTarget(
     options.provider !== undefined ||
     options.mode !== undefined ||
     options.thinking !== undefined ||
-    options.workspace !== undefined;
+    options.workspace !== undefined ||
+    options.archiveOnFinish !== undefined;
   const createNewAgentTarget = (): ScheduleTarget =>
     buildNewAgentTarget({
       provider: options.provider,
@@ -361,6 +364,7 @@ function parseCreateTarget(
       cwd: cwdInput,
       modeId,
       thinkingOptionId,
+      archiveOnFinish: options.archiveOnFinish,
     });
   if (
     options.action &&
@@ -370,6 +374,7 @@ function parseCreateTarget(
       options.thinking,
       options.workspace,
       options.cwd,
+      options.archiveOnFinish,
       options.target,
     ].some((value) => value !== undefined)
   )
@@ -430,8 +435,9 @@ function buildNewAgentTarget(params: {
   cwd: string | undefined;
   modeId: string | undefined;
   thinkingOptionId: string | undefined;
+  archiveOnFinish: boolean | undefined;
 }): ScheduleTarget {
-  const { workspaceId, cwd, modeId, thinkingOptionId } = params;
+  const { workspaceId, cwd, modeId, thinkingOptionId, archiveOnFinish } = params;
   const resolvedProviderModel = resolveProviderAndModel({ provider: params.provider });
   return {
     type: "new-agent",
@@ -443,6 +449,7 @@ function buildNewAgentTarget(params: {
       ...(resolvedProviderModel.model ? { model: resolvedProviderModel.model } : {}),
       ...(modeId ? { modeId } : {}),
       ...(thinkingOptionId ? { thinkingOptionId } : {}),
+      ...(archiveOnFinish !== undefined ? { archiveOnFinish } : {}),
     },
   };
 }
@@ -483,6 +490,7 @@ export interface ScheduleUpdateOptionsInput extends AutomationFlags {
   cwd?: string;
   workspace?: string;
   clearWorkspace?: boolean;
+  archiveOnFinish?: boolean;
   maxRuns?: string;
   expiresIn?: string;
   clearMaxRuns?: boolean;
@@ -727,6 +735,9 @@ function buildNewAgentConfigPatch(
   const workspaceId = parseUpdateWorkspace(options);
   if (workspaceId !== undefined) {
     patch.workspaceId = workspaceId;
+  }
+  if (options.archiveOnFinish !== undefined) {
+    patch.archiveOnFinish = options.archiveOnFinish;
   }
   return Object.keys(patch).length > 0 ? patch : undefined;
 }
