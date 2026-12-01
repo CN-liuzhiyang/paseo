@@ -9,6 +9,27 @@ starts a release, `###` starts a section, everything else is ordinary markdown.
 The version must match the tag exactly — `fork-v1.0.2` is `## 1.0.2` — or the
 sheet will not mark it as the one you are running.
 
+## 1.9.0 - 2026-12-01
+
+Carries upstream v0.18.1. The previous fork release, 1.8.0, was based on upstream v0.16.2. See [CHANGELOG.md](CHANGELOG.md#0181---2026-11-27) for the full upstream notes.
+
+### Added
+
+- Open a remote workspace’s `localhost` server directly in a Paseo Desktop browser tab. Start workspaces from existing worktrees, or select several workspaces in the sidebar and archive them together.
+- Choose which agent, terminal, and plugin events send notifications on each device.
+- Save a system prompt for new agents started from a profile. Set host-wide instructions for generated workspace titles, branch names, commit messages, and pull requests.
+- View turn and session statistics for supported providers. Usage now shows Claude extra-usage spending and Codex individual spending limits with reset times.
+- Ask agents to watch pull and merge requests for checks, reviews, and comments. Messages from other agents queue by default, with options to steer or interrupt a running turn.
+
+### Fixed
+
+- Android agent notifications arrive promptly during Doze. Command Center results stay stable while you type, and composer slash and `@` autocomplete recover after closing a web overlay.
+- GitLab merge request checks and pipeline details load when the pipeline runs in a fork. Messages to a busy Pi agent queue during turns it started itself, and idle ACP sessions reopen on the next message after their process exits.
+
+### Included fork commits
+
+- `89b0725d6` (PR #26) merges the upstream sync. It adopts upstream’s finish notifications for delegated agents ([#10864](https://github.com/getpaseo/paseo/pull/10864)). Once a child is being followed, the parent receives one final reply after the child’s pending work settles. Follow-up is capped at 24 hours, and the fork’s former 50-turn cap is removed.
+
 ## 1.8.0 - 2026-11-23
 
 Carries upstream v0.16.2, up from the previous fork release 1.7.0, whose upstream base was v0.15.4.
