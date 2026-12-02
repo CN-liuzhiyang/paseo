@@ -4347,6 +4347,41 @@ describe("ScheduleService", () => {
       expect(after.runs[0]).not.toHaveProperty("delivery");
     });
 
+    test("does not deliver when the schedule is deleted while its run is in flight", async () => {
+      const deliverToChannel = createDeliverSpy();
+      let running: ScheduleService | null = null;
+      let scheduleId = "";
+      const service = createScheduleService({
+        paseoHome: tempDir,
+        logger: createTestLogger(),
+        agentManager: new AgentManager({ logger: createTestLogger() }),
+        agentStorage,
+        providerSnapshotManager: NO_UNATTENDED_SCHEDULE_POLICY,
+        now: () => now,
+        runner: async () => {
+          await running?.delete(scheduleId);
+          return { agentId: null, output: "ok" };
+        },
+        deliverToChannel,
+      });
+      running = service;
+
+      const created = await service.create({
+        name: "Daily",
+        prompt: "Summarize",
+        cadence: { type: "every", everyMs: 60_000 },
+        target: newAgentTarget(),
+        delivery: { channel: "chat", to: "general" },
+      });
+      scheduleId = created.id;
+
+      now = new Date("2026-01-01T00:01:00.000Z");
+      await service.tick();
+
+      expect(deliverToChannel).not.toHaveBeenCalled();
+      await expect(service.inspect(created.id)).rejects.toThrow();
+    });
+
     test("keeps the last delivery only while the target stays the same", async () => {
       const service = createScheduleService({
         paseoHome: tempDir,
