@@ -9,6 +9,36 @@ starts a release, `###` starts a section, everything else is ordinary markdown.
 The version must match the tag exactly — `fork-v1.0.2` is `## 1.0.2` — or the
 sheet will not mark it as the one you are running.
 
+## 1.10.0 - 2026-12-07
+
+Carries upstream Paseo v0.19.3. The previous fork release, 1.9.0, was based on upstream v0.18.1. See the full upstream notes for v0.18.2 through v0.19.3 in [CHANGELOG.md](CHANGELOG.md#0193---2026-12-06).
+
+### Added
+
+- Switch providers in an existing chat and keep the conversation. The host now stores chat history and queued messages, so the queue survives app reloads, device switches, and daemon restarts.
+- Search across providers in the redesigned model picker, filter the Files tree by name, and open, download, or copy paths from file menus. Claude and Codex usage summaries refresh as turns finish.
+- Use separate sign-ins in Paseo Desktop browser profiles, share a running workspace service through a public tunnel, and review connected clients and their access in Settings → Devices. The app asks for approval before running a plugin’s code on a host.
+
+### Changed
+
+- Agent messages and subagent finish notifications now steer active turns by default. They queue when the provider cannot steer mid-turn.
+- Running agents use less CPU and GPU. Long replies stream more smoothly, mobile opens the last workspace sooner, and the CLI starts faster.
+
+### Fixed
+
+- Agents waiting on each other no longer wake each other repeatedly with finish notifications. Queued messages survive transient dispatch failures, and parents receive the follow-up completion notice when Claude runs a queued steer as a separate turn.
+- Codex and OpenCode v2 skills load when selected inline, with attachments, or during an active turn. Desktop image attachments survive window and tab switches and queued follow-up sends.
+
+### Upgrade notes
+
+- The CLI and daemon require Node.js 22.16.0 or later. Relay connections require protected end-to-end encryption by default, which requires app version 0.13.0 or later.
+- Workspace services now open at `localhost:<port>`. Update any bookmarks that use the former `*.localhost` service URLs.
+
+### Included fork commits
+
+- `c84e25d11` (PR #28) merges the v0.19.3 sync. Its follow-up `b43552b4f` restores the `paseo automation` alias after the CLI startup changes and keeps checkout and automation operations available through both client protocol codecs and the lightweight CLI client.
+- `bb7c24c17` (PR #27) includes test follow-ups for skipped delivery when a schedule is deleted mid-run, delayed terminal cleanup on restart, plugin approval before viewing a commit diff, and the current Automation empty-state labels.
+
 ## 1.9.0 - 2026-12-01
 
 Carries upstream v0.18.1. The previous fork release, 1.8.0, was based on upstream v0.16.2. See [CHANGELOG.md](CHANGELOG.md#0181---2026-11-27) for the full upstream notes.
