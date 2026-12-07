@@ -3,6 +3,7 @@ import { PARENT_AGENT_ID_LABEL } from "@getpaseo/protocol/agent-labels";
 import type { AgentSnapshotPayload } from "@getpaseo/protocol/messages";
 import { connectToDaemon } from "../../utils/client.js";
 import type { CommandOptions, ListResult, OutputSchema, CommandError } from "../../output/index.js";
+import { resolveDisplayModel } from "./display-model.js";
 
 export function addInspectOptions(cmd: Command): Command {
   return cmd
@@ -98,17 +99,6 @@ export function formatCost(costUsd: number | null): string {
   return `$${costUsd.toFixed(2)}`;
 }
 
-function normalizeModelId(value: string | null | undefined): string | null {
-  if (typeof value !== "string") return null;
-  const normalized = value.trim();
-  if (!normalized || normalized.toLowerCase() === "default") return null;
-  return normalized;
-}
-
-function resolveModel(snapshot: AgentSnapshotPayload): string | null {
-  return normalizeModelId(snapshot.runtimeInfo?.model) ?? normalizeModelId(snapshot.model);
-}
-
 export function buildLastUsage(
   snapshot: Pick<AgentSnapshotPayload, "lastUsage">,
 ): AgentInspect["LastUsage"] {
@@ -140,7 +130,7 @@ function toInspectData(snapshot: AgentSnapshotPayload): AgentInspect {
     Id: snapshot.id,
     Name: snapshot.title ?? "-",
     Provider: snapshot.provider,
-    Model: resolveModel(snapshot) ?? "-",
+    Model: resolveDisplayModel(snapshot) ?? "-",
     Thinking: snapshot.effectiveThinkingOptionId ?? "auto",
     Status: snapshot.status,
     Archived: snapshot.archivedAt != null,

@@ -18,7 +18,9 @@ import { expandUserPath } from "../path-utils.js";
 import type { PersistedWorkspaceRecord } from "../workspace-registry.js";
 import { assertWorkspaceAutomationAllowed } from "../workspace-automation-gate.js";
 import type { CreatePaseoWorktreeWorkflowResult } from "../worktree-session.js";
-import { ScheduleStore } from "./store.js";
+import { InvalidScheduleIdError, ScheduleStore } from "./store.js";
+
+export { InvalidScheduleIdError };
 import { computeNextRunAt, validateScheduleCadence } from "./cron.js";
 import { promptForRun } from "./automation-actions.js";
 import { validateAutomationTriggers } from "./automation-triggers.js";
@@ -353,7 +355,6 @@ type ScheduleAgentManager = Pick<
     AgentManager,
     | "createAgentFromRecord"
     | "getRegisteredProviderIds"
-    | "hydrateTimelineFromProvider"
     | "resumeAgentFromPersistence"
     | "runAgent"
     | "waitForAgentEvent"

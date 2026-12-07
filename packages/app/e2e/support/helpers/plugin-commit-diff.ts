@@ -6,6 +6,7 @@ import { expect, type Page } from "@playwright/test";
 import { openCommandCenter } from "./command-center";
 import { gotoWorkspace } from "./launcher";
 import { connectNewWorkspaceDaemonClient } from "./new-workspace";
+import { approveClientPluginsInUi } from "./plugin-execution-approval";
 import { pluginRequirements } from "./plugin-fixture";
 import { seedWorkspace } from "./seed-client";
 
@@ -79,6 +80,7 @@ export async function withCommitDiffPlugin(
     await client.installDirectoryPlugin(directory);
     await page.setViewportSize({ width: 1280, height: 900 });
     await gotoWorkspace(page, workspace.workspaceId);
+    await approveClientPluginsInUi(page, [PLUGIN_ID]);
     await run({ workspaceId: workspace.workspaceId, sha });
   } finally {
     const restore: Array<() => Promise<unknown>> = [

@@ -74,9 +74,12 @@ export function createScheduleCommand(): Command {
       ),
   ).action(withOutput(runCreateCommand));
 
-  addJsonAndDaemonHostOptions(schedule.command("ls").description("List automations")).action(
-    withOutput(runLsCommand),
-  );
+  addJsonAndDaemonHostOptions(
+    schedule
+      .command("ls")
+      .description("List automations")
+      .option("--all", "Also include legacy schedules targeting existing agents"),
+  ).action(withOutput(runLsCommand));
 
   addJsonAndDaemonHostOptions(
     schedule

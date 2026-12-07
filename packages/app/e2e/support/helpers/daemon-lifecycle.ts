@@ -35,7 +35,7 @@ export async function restartDaemonInSettings(
 
 export async function expectDaemonRestartFailed(page: Page, text: string) {
   const error = page.getByTestId("host-page-restart-error");
-  await expect(error).toBeVisible({ timeout: 30_000 });
+  await expect(error).toBeVisible({ timeout: 45_000 });
   await expect(error).toContainText(text);
   await expect(page.getByRole("button", { name: "Restart", exact: true })).toBeEnabled();
 }

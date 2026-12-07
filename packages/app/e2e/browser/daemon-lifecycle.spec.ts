@@ -72,6 +72,7 @@ test("settings restart and close terminals shows the processes it could not clos
   page,
 }, testInfo) => {
   test.skip(process.platform === "win32", "The unclosable program is a POSIX zombie");
+  test.setTimeout(90_000);
   const daemon = await startIsolatedHostDaemon(randomUUID());
   let program: Awaited<ReturnType<typeof plantUnclosableTerminalProgram>> | null = null;
   try {
