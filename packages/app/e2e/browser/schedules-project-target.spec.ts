@@ -193,9 +193,12 @@ async function openSchedulesWithConnectingHost(
 }
 
 async function expectPartialEmptySchedules(page: Page): Promise<void> {
-  await expect(page.getByText("No active schedules", { exact: true })).toBeVisible();
+  const emptyState = page.getByTestId("schedules-empty");
+  await expect(emptyState.getByText("No active automations", { exact: true })).toBeVisible();
   await expect(page.getByText("Connecting host: Still connecting", { exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "New schedule", exact: true })).toBeVisible();
+  await expect(
+    emptyState.getByRole("button", { name: "New automation", exact: true }),
+  ).toBeVisible();
 }
 
 async function expectScheduleCreationAvailable(page: Page): Promise<void> {
