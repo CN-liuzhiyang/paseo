@@ -205,6 +205,7 @@ export function useWorkspaceCommandCenterActions(): void {
   const { overrides } = useKeyboardShortcutOverrides();
   const { gitActions, isGit, archiveWorkspace } = useGitActions({
     serverId: serverId ?? "",
+    workspaceId,
     cwd: cwd ?? "",
     icons: GIT_ACTION_ICONS,
   });
@@ -256,6 +257,7 @@ export function useWorkspaceCommandCenterActions(): void {
           copyAgentId: t("workspace.tabs.menu.copyAgentId"),
           copyTerminalId: t("workspace.tabs.menu.copyTerminalId"),
           copyFilePath: t("workspace.tabs.menu.copyFilePath"),
+          revealInFiles: t("workspace.fileActions.revealInFiles"),
           closeTabsLeft: t("workspace.tabs.menu.closeLeft"),
           closeTabsRight: t("workspace.tabs.menu.closeRight"),
           closeOtherTabs: t("workspace.tabs.menu.closeOthers"),
