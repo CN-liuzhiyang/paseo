@@ -13,6 +13,15 @@ describe("canonical CLI surface", () => {
     expect(lazyHelp).toBe(fullHelp);
   });
 
+  it.each([
+    ["automation", "channels"],
+    ["help", "automation"],
+  ])("loads the schedule command for %s %s", async (...argv) => {
+    const cli = await createCliForArgv(argv);
+    const schedule = cli.commands.find((command) => command.name() === "schedule");
+    expect(schedule?.commands.map((command) => command.name())).toContain("channels");
+  });
+
   it.each(["send", "agent send"])("%s accepts an explicit behavior override", async (path) => {
     const cli = await createCli();
     const owner =

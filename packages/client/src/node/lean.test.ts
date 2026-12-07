@@ -12,6 +12,13 @@ import { leanProtocolCodec } from "../daemon-protocol-codec-lean.js";
 import { strictProtocolCodec } from "../daemon-protocol-codec-strict.js";
 import { createLeanHostClient } from "./lean.js";
 
+const scheduleChannel = {
+  id: "test/notifications",
+  label: "Notifications",
+  pluginId: "test",
+  destinations: [{ to: "team", label: "Team" }],
+};
+
 function handleDirectServerConnection(ws: WebSocket): void {
   ws.on("message", (raw) => {
     const parsed = JSON.parse(raw.toString("utf8")) as {
@@ -45,6 +52,21 @@ function handleDirectServerConnection(ws: WebSocket): void {
             payload: {
               requestId: parsed.message.requestId,
               directory: { hosts: [] },
+            },
+          },
+        }),
+      );
+    }
+    if (parsed.type === "session" && parsed.message?.type === "schedule/channels") {
+      ws.send(
+        JSON.stringify({
+          type: "session",
+          message: {
+            type: "schedule/channels/response",
+            payload: {
+              requestId: parsed.message.requestId,
+              channels: [scheduleChannel],
+              error: null,
             },
           },
         }),
@@ -553,6 +575,11 @@ describe("createLeanHostClient", () => {
       expect(client.getLastServerInfoMessage()?.serverId).toBe("srv_lean_test");
       const hosts = await client.listHosts();
       expect(hosts.hosts).toEqual([]);
+      await expect(client.scheduleChannels("channels-request")).resolves.toEqual({
+        requestId: "channels-request",
+        channels: [scheduleChannel],
+        error: null,
+      });
     } finally {
       await client.close();
       await new Promise<void>((resolve) => wss.close(() => resolve()));

@@ -11,6 +11,7 @@ const VERSION = resolveCliVersion();
 
 interface CommandManifestEntry {
   readonly name: string;
+  readonly alias?: string;
   readonly args: readonly string[];
   readonly description: string;
   readonly hidden?: boolean;
@@ -246,8 +247,9 @@ const COMMAND_MANIFEST: readonly CommandManifestEntry[] = [
   },
   {
     name: "schedule",
+    alias: "automation",
     args: [],
-    description: "Manage recurring schedules",
+    description: "Manage automations",
     load: async () => (await import("./commands/schedule/index.js")).createScheduleCommand(),
   },
   {
@@ -309,9 +311,13 @@ const COMMAND_MANIFEST: readonly CommandManifestEntry[] = [
   },
 ];
 
-export const KNOWN_CLI_COMMANDS: ReadonlySet<string> = new Set(
-  COMMAND_MANIFEST.map((entry) => entry.name),
-);
+const commandNames = new Map<string, string>();
+for (const entry of COMMAND_MANIFEST) {
+  commandNames.set(entry.name, entry.name);
+  if (entry.alias) commandNames.set(entry.alias, entry.name);
+}
+
+export const KNOWN_CLI_COMMANDS: ReadonlySet<string> = new Set(commandNames.keys());
 
 function createRootProgram(): Command {
   const program = new Command();
@@ -332,6 +338,7 @@ function createRootProgram(): Command {
 
 function createStubCommand(entry: CommandManifestEntry): Command {
   const command = new Command(entry.name).description(entry.description);
+  if (entry.alias) command.alias(entry.alias);
   for (const arg of entry.args) {
     command.argument(arg);
   }
@@ -389,11 +396,8 @@ export function resolveTargetCommandName(cliArgv: readonly string[]): string | n
     }
     if (token.startsWith("-")) continue;
 
-    if (token === "help") {
-      const next = cliArgv[index + 1];
-      return next && KNOWN_CLI_COMMANDS.has(next) ? next : null;
-    }
-    return KNOWN_CLI_COMMANDS.has(token) ? token : null;
+    const name = token === "help" ? cliArgv[index + 1] : token;
+    return name ? (commandNames.get(name) ?? null) : null;
   }
   return null;
 }

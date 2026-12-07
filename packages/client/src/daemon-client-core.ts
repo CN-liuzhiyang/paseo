@@ -41,6 +41,14 @@ import {
   type SyncStore,
 } from "./sync/index.js";
 import type { JsonValue } from "@getpaseo/protocol/agent-types";
+import type {
+  ActionConfig,
+  AutomationSourceOverrides,
+  AutomationTrigger,
+  ScheduleCadence,
+  ScheduleTarget,
+  TriggerEvent,
+} from "@getpaseo/protocol/schedule/types";
 import type { z } from "zod";
 import type { SessionEventSubscription, WSOutboundMessage } from "@getpaseo/protocol/messages";
 import type { WirePath } from "@getpaseo/protocol/validation/unknown-variants";
@@ -81,6 +89,7 @@ import type {
   GitSetupOptions,
   CheckoutStatusResponse,
   CheckoutCommit,
+  CheckoutCommitFile,
   CheckoutWorktree,
   ParsedDiffFile,
   CheckoutCommitResponse,
@@ -811,6 +820,10 @@ type ScheduleUpdatePayload = Extract<
   SessionOutboundMessage,
   { type: "schedule/update/response" }
 >["payload"];
+type ScheduleChannelsPayload = Extract<
+  SessionOutboundMessage,
+  { type: "schedule/channels/response" }
+>["payload"];
 export type FetchAgentTimelinePayload = FetchAgentTimelineResponseMessage["payload"];
 export type AgentForkContextPayload = AgentForkContextResponseMessage["payload"];
 
@@ -1010,12 +1023,11 @@ export type ProjectListOptions = Omit<ProjectListRequest, "type" | "requestId"> 
 export interface CreateScheduleOptions {
   prompt: string;
   name?: string | null;
-  cadence: {
-    type: "cron";
-    expression: string;
-    timezone?: string;
-  };
+  cadence: ScheduleCadence;
+  triggers?: AutomationTrigger[];
+  eventRateLimit?: number;
   target:
+    | Extract<ScheduleTarget, { type: "action" }>
     | {
         type: "self";
         agentId: string;
@@ -1028,7 +1040,8 @@ export interface CreateScheduleOptions {
         type: "new-agent";
         config: {
           provider: AgentProvider;
-          cwd: string;
+          cwd?: string;
+          workspaceId?: string;
           modeId?: string;
           model?: string;
           thinkingOptionId?: string;
@@ -1043,6 +1056,8 @@ export interface CreateScheduleOptions {
   maxRuns?: number;
   expiresAt?: string;
   runOnCreate?: boolean;
+  /** Send each run's result to this plugin channel. */
+  delivery?: { channel: string; to: string };
   requestId?: string;
 }
 export interface InspectScheduleOptions {
@@ -1057,19 +1072,21 @@ export interface UpdateScheduleNewAgentConfig {
   archiveOnFinish?: boolean;
   isolation?: "local" | "worktree";
   cwd?: string;
+  workspaceId?: string | null;
 }
 export interface UpdateScheduleOptions {
   id: string;
   name?: string | null;
   prompt?: string;
-  cadence?: {
-    type: "cron";
-    expression: string;
-    timezone?: string;
-  };
+  cadence?: ScheduleCadence;
+  triggers?: AutomationTrigger[];
+  actionConfig?: ActionConfig;
+  eventRateLimit?: number | null;
   newAgentConfig?: UpdateScheduleNewAgentConfig;
   maxRuns?: number | null;
   expiresAt?: string | null;
+  /** `null` clears the delivery target. */
+  delivery?: { channel: string; to: string } | null;
   requestId?: string;
 }
 export interface RenameBranchInput {
@@ -5635,6 +5652,27 @@ export class DaemonClientCore {
     return payload.worktrees;
   }
 
+  async getCommitFiles(
+    cwd: string,
+    sha: string,
+    requestId?: string,
+  ): Promise<{ files: CheckoutCommitFile[] }> {
+    const payload =
+      await this.sendNamespacedCorrelatedSessionRequest<"checkout.commits.files.response">({
+        requestId,
+        message: {
+          type: "checkout.commits.files.request",
+          cwd,
+          sha,
+        },
+        timeout: 60000,
+      });
+    if (payload.error) {
+      throw new Error(payload.error.message);
+    }
+    return { files: payload.files };
+  }
+
   async getCommitFileDiff(
     cwd: string,
     sha: string,
@@ -7859,13 +7897,88 @@ export class DaemonClientCore {
         type: "schedule/create",
         prompt: options.prompt,
         cadence: options.cadence,
+        triggers: options.triggers,
         target: options.target,
+        eventRateLimit: options.eventRateLimit,
         ...(options.name ? { name: options.name } : {}),
         ...(typeof options.maxRuns === "number" ? { maxRuns: options.maxRuns } : {}),
         ...(options.expiresAt ? { expiresAt: options.expiresAt } : {}),
         ...(typeof options.runOnCreate === "boolean" ? { runOnCreate: options.runOnCreate } : {}),
+        ...(options.delivery ? { delivery: options.delivery } : {}),
       },
       responseType: "schedule/create/response",
+    });
+  }
+
+  /** Outbound channels plugins offer as schedule delivery targets, with their destinations. */
+  async scheduleChannels(requestId?: string): Promise<ScheduleChannelsPayload> {
+    return this.sendCorrelatedSessionRequest({
+      requestId,
+      message: { type: "schedule/channels" },
+      responseType: "schedule/channels/response",
+    });
+  }
+
+  async scheduleSources(
+    operation: "list" | "scan" | "show" | "enable" | "disable" | "set" | "forget",
+    options: {
+      id?: string;
+      fingerprint?: string;
+      overrides?: AutomationSourceOverrides;
+    } = {},
+  ) {
+    switch (operation) {
+      case "list":
+        return this.sendCorrelatedSessionRequest({
+          message: { type: "schedule.sources.list.request", ...options },
+          responseType: "schedule.sources.list.response",
+        });
+      case "scan":
+        return this.sendCorrelatedSessionRequest({
+          message: { type: "schedule.sources.scan.request", ...options },
+          responseType: "schedule.sources.scan.response",
+        });
+      case "show":
+        return this.sendCorrelatedSessionRequest({
+          message: { type: "schedule.sources.show.request", ...options },
+          responseType: "schedule.sources.show.response",
+        });
+      case "enable":
+        return this.sendCorrelatedSessionRequest({
+          message: { type: "schedule.sources.enable.request", ...options },
+          responseType: "schedule.sources.enable.response",
+        });
+      case "disable":
+        return this.sendCorrelatedSessionRequest({
+          message: { type: "schedule.sources.disable.request", ...options },
+          responseType: "schedule.sources.disable.response",
+        });
+      case "set":
+        return this.sendCorrelatedSessionRequest({
+          message: { type: "schedule.sources.set.request", ...options },
+          responseType: "schedule.sources.set.response",
+        });
+      case "forget":
+        return this.sendCorrelatedSessionRequest({
+          message: { type: "schedule.sources.forget.request", ...options },
+          responseType: "schedule.sources.forget.response",
+        });
+    }
+  }
+
+  async scheduleActions(requestId?: string) {
+    return this.sendCorrelatedSessionRequest({
+      requestId,
+      message: { type: "schedule/actions" },
+      responseType: "schedule/actions/response",
+    });
+  }
+
+  async scheduleTriggers(requestId?: string) {
+    return this.sendCorrelatedSessionRequest({
+      requestId,
+      message: { type: "schedule/triggers" },
+      responseType: "schedule/triggers/response",
     });
   }
 
@@ -7934,12 +8047,15 @@ export class DaemonClientCore {
     });
   }
 
-  async scheduleRunOnce(options: InspectScheduleOptions): Promise<ScheduleRunOncePayload> {
+  async scheduleRunOnce(
+    options: InspectScheduleOptions & { event?: TriggerEvent },
+  ): Promise<ScheduleRunOncePayload> {
     return this.sendCorrelatedSessionRequest({
       requestId: options.requestId,
       message: {
         type: "schedule/run-once",
         scheduleId: options.id,
+        event: options.event,
       },
       responseType: "schedule/run-once/response",
     });
@@ -7951,12 +8067,16 @@ export class DaemonClientCore {
       message: {
         type: "schedule/update",
         scheduleId: options.id,
+        triggers: options.triggers,
+        actionConfig: options.actionConfig,
+        eventRateLimit: options.eventRateLimit,
         ...(options.name !== undefined ? { name: options.name } : {}),
         ...(options.prompt !== undefined ? { prompt: options.prompt } : {}),
         ...(options.cadence !== undefined ? { cadence: options.cadence } : {}),
         ...(options.newAgentConfig !== undefined ? { newAgentConfig: options.newAgentConfig } : {}),
         ...(options.maxRuns !== undefined ? { maxRuns: options.maxRuns } : {}),
         ...(options.expiresAt !== undefined ? { expiresAt: options.expiresAt } : {}),
+        ...(options.delivery !== undefined ? { delivery: options.delivery } : {}),
       },
       responseType: "schedule/update/response",
     });

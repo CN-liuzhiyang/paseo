@@ -366,6 +366,17 @@ async function resolveResumePurpose(
   }
 }
 
+function resolveResumedPersistence(
+  handle: AgentPersistenceHandle,
+  session: AgentSession,
+  purpose: AgentResumePurpose,
+): AgentPersistenceHandle {
+  if (purpose === "interactive" && session.persistenceUpdatedOnResume) {
+    return session.describePersistence() ?? handle;
+  }
+  return handle;
+}
+
 interface PreparedSessionConfig {
   storedConfig: AgentSessionConfig;
   launchConfig: AgentSessionConfig;
@@ -2340,10 +2351,7 @@ export class AgentManager {
         : {}),
       workspaceId,
       launchEnv,
-      persistence:
-        purpose === "interactive" && session.persistenceUpdatedOnResume
-          ? (session.describePersistence() ?? handle)
-          : handle,
+      persistence: resolveResumedPersistence(handle, session, purpose),
       lastUsage: currentResumeOptions.lastUsage,
       restoring: true,
       importMissingHistory: true,

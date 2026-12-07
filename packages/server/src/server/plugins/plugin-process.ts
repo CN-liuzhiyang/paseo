@@ -79,14 +79,8 @@ type ChannelRequest = Extract<
 
 type ChannelResponse = Extract<PluginProcessRequest, { type: "channel.response" }>;
 
-function isChannelMessage(
-  message: PluginProcessRequest,
-): message is ChannelRequest | ChannelResponse {
-  return (
-    message.type === "channel.deliver" ||
-    message.type === "channel.destinations" ||
-    message.type === "channel.response"
-  );
+function isChannelRequest(message: PluginProcessRequest): message is ChannelRequest {
+  return message.type === "channel.deliver" || message.type === "channel.destinations";
 }
 
 function isHttpUrl(value: string): boolean {
@@ -895,11 +889,8 @@ export function createPluginWorker(options: {
       message.type === "provider.catalog_key" ||
       message.type === "usage.fetch" ||
       message.type === "usage.discover" ||
-      message.type === "channel.deliver" ||
-      message.type === "channel.destinations" ||
-      message.type === "worktree.create" ||
-      message.type === "worktree.remove" ||
-      message.type === "worktree.restore" ||
+      isChannelRequest(message) ||
+      (isWorktreeMessage(message) && message.type !== "worktree.cancel") ||
       message.type === "tunnel.status" ||
       message.type === "subscribe"
     ) {
@@ -977,7 +968,7 @@ export function createPluginWorker(options: {
     | ChannelResponse
     | Extract<PluginProcessRequest, { type: "action.cancel" | "action.run" | "action.validate" }> {
     if (handleAutomationMessage(message)) return true;
-    if (isChannelMessage(message)) {
+    if (message.type === "channel.response" || isChannelRequest(message)) {
       handleChannelMessage(message);
       return true;
     }

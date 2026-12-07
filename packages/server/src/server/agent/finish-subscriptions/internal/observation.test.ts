@@ -16,11 +16,11 @@ const record = { id: "watch", callerAgentId: "parent", childAgentId: "child" };
 function observeChild(initialAgent: Child | null, queued = false) {
   let current = initialAgent;
   const logger = createTestLogger();
-  const getAgent = vi.fn(() => current as LiveAgent | null);
+  const hasPendingTurnWork = vi.fn(() => current?.lifecycle === "running");
   const hasPendingWakeup = vi.fn(() => current?.session?.hasPendingWakeup?.() ?? false);
   const hasPending = vi.fn(() => queued);
   const observation = createFinishObservation({
-    agentManager: { getAgent, hasPendingWakeup } as unknown as AgentManager,
+    agentManager: { hasPendingTurnWork, hasPendingWakeup } as unknown as AgentManager,
     agentStorage: new AgentStorage(".", logger),
     messages: () => ({ hasPending }) as AgentMessageDelivery,
     waitForResume: async () => {},
@@ -32,7 +32,7 @@ function observeChild(initialAgent: Child | null, queued = false) {
   });
   return {
     ...observation,
-    getAgent,
+    hasPendingTurnWork,
     hasPendingWakeup,
     hasPending,
     replaceAgent(agent: Child | null) {
@@ -88,9 +88,11 @@ test("the next check reads current lifecycle, wakeup and queue state for the chi
   agent.session = { hasPendingWakeup: () => true };
   child.hasPending.mockReturnValue(true);
   expect(child.pendingWork(record)).toEqual(["turn", "background work", "queued messages"]);
-  expect(child.getAgent).toHaveBeenLastCalledWith(record.childAgentId);
+  expect(child.hasPendingTurnWork).toHaveBeenLastCalledWith(record.childAgentId);
   expect(child.hasPendingWakeup).toHaveBeenLastCalledWith(record.childAgentId);
-  expect(child.hasPending).toHaveBeenLastCalledWith(record.childAgentId);
+  expect(child.hasPending).toHaveBeenLastCalledWith(record.childAgentId, {
+    includeNotifications: false,
+  });
 });
 
 test("a replaced session's wakeup does not carry over to the current session", () => {
@@ -105,7 +107,7 @@ test("a remote child does not use local activity for a matching agent ID", () =>
   const child = observeChild({ lifecycle: "running" }, true);
 
   expect(child.pendingWork({ ...record, serverId: "remote" })).toEqual([]);
-  expect(child.getAgent).not.toHaveBeenCalled();
+  expect(child.hasPendingTurnWork).not.toHaveBeenCalled();
   expect(child.hasPendingWakeup).not.toHaveBeenCalled();
   expect(child.hasPending).not.toHaveBeenCalled();
   expect(child.pendingWork({ ...record, serverId: "local" })).toEqual(["turn", "queued messages"]);
