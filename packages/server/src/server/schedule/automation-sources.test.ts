@@ -98,6 +98,7 @@ async function fixture(gitRepo = false) {
     await service.stop();
     await rm(home, { recursive: true, force: true });
   });
+  await service.start();
   const request = (
     op: string,
     requestOptions: {
