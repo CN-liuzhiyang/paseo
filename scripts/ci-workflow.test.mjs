@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { relative as relativePath } from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 import { runInNewContext } from "node:vm";
 
 import { PUBLISH_WORKSPACES } from "./publish-release-packages.mjs";
@@ -93,11 +94,11 @@ function loadFilters(path) {
 }
 
 function filesUnder(relativeDirectory, predicate) {
-  const directory = new URL(`${relativeDirectory}/`, repoRoot);
+  const directory = fileURLToPath(new URL(`${relativeDirectory}/`, repoRoot));
   return readdirSync(directory, { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile())
     .map((entry) =>
-      [relativeDirectory, relativePath(directory.pathname, entry.parentPath), entry.name]
+      [relativeDirectory, relativePath(directory, entry.parentPath), entry.name]
         .filter(Boolean)
         .join("/")
         .replaceAll("\\", "/"),
