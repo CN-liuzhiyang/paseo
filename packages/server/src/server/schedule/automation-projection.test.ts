@@ -140,6 +140,7 @@ test("ScheduleSession projects every response for a session without automations 
     },
   });
   try {
+    await service.start();
     await session.handleScheduleCreateRequest({
       type: "schedule/create",
       requestId: "create",
@@ -242,6 +243,7 @@ test("ScheduleSession projects every response for a session without automations 
     });
     expect(messages.at(-1)).toMatchObject({ payload: { schedule: null } });
   } finally {
+    await service.stop();
     await rm(root, { recursive: true, force: true });
   }
 });

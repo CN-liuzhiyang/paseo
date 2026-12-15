@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, expect, test } from "vitest";
+import { afterEach, beforeEach, expect, onTestFinished, test } from "vitest";
 import type { StoredSchedule, RunTrigger } from "@getpaseo/protocol/schedule/types";
 import { createTestLogger } from "../../test-utils/test-logger.js";
 import { AutomationTriggers } from "./automation-triggers.js";
@@ -128,6 +128,9 @@ test("real service drains two events coalesced during a manual run", async () =>
   const unsubscribe = actual.subscribeRunFinished((id) => {
     void router.drain(id);
   });
+  onTestFinished(actual.stop.bind(actual));
+  onTestFinished(unsubscribe);
+  await actual.start();
   const record = await actual.create({
     prompt: "echo",
     cadence: { type: "none" },
@@ -135,8 +138,8 @@ test("real service drains two events coalesced during a manual run", async () =>
     triggers: [{ type: "event", source: "demo", event: "ping" }],
   });
   const manual = actual.runOnce(record.id);
-  await expect.poll(() => actual.isRunning(record.id)).toBe(true);
   try {
+    await expect.poll(() => actual.isRunning(record.id)).toBe(true);
     await emit("first");
     await emit("last");
   } finally {
@@ -151,7 +154,6 @@ test("real service drains two events coalesced during a manual run", async () =>
     coalesced: 1,
   });
   await expect.poll(() => actual.isRunning(record.id)).toBe(false);
-  unsubscribe();
 });
 
 test("resume resets a real service's event quota even when timestamps are identical", async () => {

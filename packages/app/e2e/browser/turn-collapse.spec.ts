@@ -830,7 +830,7 @@ test("a scheduled heartbeat opens a separate turn without reopening the previous
   });
   const schedules = agent.client as unknown as Pick<
     DaemonClient,
-    "scheduleCreate" | "scheduleRunOnce" | "scheduleDelete"
+    "scheduleCreate" | "scheduleRunOnce" | "scheduleDelete" | "scheduleList"
   >;
   let scheduleId: string | undefined;
   try {

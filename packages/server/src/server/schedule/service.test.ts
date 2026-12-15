@@ -4430,7 +4430,7 @@ describe("ScheduleService", () => {
       });
 
       await service.start();
-      onTestFinished(() => service.stop());
+      onTestFinished(service.stop.bind(service));
       const created = await service.create({
         prompt: "Summarize",
         cadence: { type: "every", everyMs: 60_000 },
@@ -4511,7 +4511,7 @@ describe("ScheduleService", () => {
       });
 
       await service.start();
-      onTestFinished(() => service.stop());
+      onTestFinished(service.stop.bind(service));
       const created = await service.create({
         prompt: "Summarize",
         cadence: { type: "every", everyMs: 60_000 },
@@ -4576,7 +4576,7 @@ describe("ScheduleService", () => {
       });
 
       await service.start();
-      onTestFinished(() => service.stop());
+      onTestFinished(service.stop.bind(service));
       const created = await service.create({
         prompt: "Summarize",
         cadence: { type: "every", everyMs: 60_000 },
@@ -4640,7 +4640,7 @@ describe("ScheduleService", () => {
       });
 
       await service.start();
-      onTestFinished(() => service.stop());
+      onTestFinished(service.stop.bind(service));
       const created = await service.create({
         prompt: "Summarize",
         cadence: { type: "every", everyMs: 60_000 },

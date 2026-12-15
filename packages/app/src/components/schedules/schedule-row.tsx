@@ -298,11 +298,7 @@ function ScheduleDeliveryLine({
 }): ReactElement {
   const outcome = delivery.lastOutcome;
   return (
-    <Text
-      style={settingsStyles.rowHint}
-      numberOfLines={1}
-      testID={`schedule-row-delivery-${scheduleId}`}
-    >
+    <Text style={styles.meta} numberOfLines={1} testID={`schedule-row-delivery-${scheduleId}`}>
       {`Results to ${delivery.target}`}
       {outcome ? " · " : null}
       {outcome ? (
