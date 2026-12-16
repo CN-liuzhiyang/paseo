@@ -9,6 +9,39 @@ starts a release, `###` starts a section, everything else is ordinary markdown.
 The version must match the tag exactly — `fork-v1.0.2` is `## 1.0.2` — or the
 sheet will not mark it as the one you are running.
 
+## 1.11.0 - 2026-12-16
+
+Carries upstream Paseo v0.21.3. The previous fork release, 1.10.0, was based on upstream v0.19.3. See the full upstream notes for v0.20.0 through v0.21.3 in [CHANGELOG.md](CHANGELOG.md#0213---2026-12-13).
+
+### Added
+
+- Reopen the last closed tab with Cmd/Ctrl+Shift+T or use Undo after closing an agent tab. Switch between recent workspaces with the keyboard and restore archived workspaces directly from Command Center.
+- Navigate long chats with a prompt outline on desktop and web. LaTeX now renders in chats, plans, file previews, and pull requests on desktop, web, and mobile.
+- See when agents are waiting on subagents, background tasks, or pull request watches. Subagent rows show workspace, host, pull request, and CI status for work running elsewhere.
+- Change the daemon password without restarting. Plugins can register keyboard shortcuts and embed live agent chats.
+
+### Improved
+
+- Redesigned the mobile and desktop sidebars, added usage summaries to the mobile sidebar, and made Command Center full-screen on phones.
+- Reduced the Android download by about 37 MB, sped up app startup, and reduced bandwidth for remote sync and diffs through compression.
+- Running turns stay expanded until they finish. Unchanged images are reused across tab switches and reloads.
+
+### Fixed
+
+- Fixed several Android crashes, including during rotation, theme changes, and backgrounding a large workspace.
+- Agent-finished alerts now wait for pending subagents. A missing desktop image attachment no longer blocks the whole message, and large Codex-generated images no longer break turns or chat history.
+
+### Upgrade notes
+
+- Claude Code sessions configured with MCP servers require Claude Code 2.1.326 or later.
+- Find archived workspaces and agents in Command Center. The global History page has been removed.
+
+### Included fork commits
+
+- `8fe3fbc4d` (PR #29) merges the v0.21.3 sync (`81a27aa39`), carrying forward the fork’s Automations and plugin delivery features.
+- `e691844fd` fixes automation delivery labels and updates how project automation sources resolve the repository’s default branch. `a0a576ced` updates automation source tests to start the schedule service before exercising it.
+- `cb23f6167`, `cd0cad834`, and `fe2066bff` update browser and plugin-panel tests for the upstream changes, including commit diffs and mobile usage polling. `1b08cf563` fixes Windows CI path handling, and `f62a4f44b` pins workflow actions to commit SHAs.
+
 ## 1.10.0 - 2026-12-07
 
 Carries upstream Paseo v0.19.3. The previous fork release, 1.9.0, was based on upstream v0.18.1. See the full upstream notes for v0.18.2 through v0.19.3 in [CHANGELOG.md](CHANGELOG.md#0193---2026-12-06).
