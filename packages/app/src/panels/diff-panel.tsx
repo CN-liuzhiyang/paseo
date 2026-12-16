@@ -6,6 +6,7 @@ import FileDiff from "lucide-react-native/icons/file-diff";
 import GitCommitHorizontal from "lucide-react-native/icons/git-commit-horizontal";
 import { StyleSheet, withUnistyles } from "react-native-unistyles";
 import invariant from "tiny-invariant";
+import { z } from "zod";
 import { useRetainedPanelActive } from "@/components/retained-panel";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { PaneContentToolbar } from "@/components/ui/pane-content-toolbar";
@@ -22,7 +23,6 @@ import { useAddFileToChat } from "@/panels/use-add-file-to-chat";
 import { useWorkspaceDirectory } from "@/stores/session-store-hooks";
 import type { WorkspaceTabTarget } from "@/workspace-tabs/model";
 import { defaultChangesState, changesStateSchema } from "@/panels/changes/state";
-import { commitDiffStateSchema, defaultCommitDiffState } from "@/panels/commit-diff/state";
 import { usePanelState } from "@/panels/use-panel-state";
 import { RenderProfile } from "@/utils/render-profiler";
 
@@ -150,6 +150,11 @@ function ChangesPanel() {
     </View>
   );
 }
+
+const commitDiffStateSchema = z.strictObject({
+  collapsedFilePaths: z.array(z.string()),
+});
+const defaultCommitDiffState: z.infer<typeof commitDiffStateSchema> = { collapsedFilePaths: [] };
 
 function CommitDiffPanel() {
   const { t } = useTranslation();

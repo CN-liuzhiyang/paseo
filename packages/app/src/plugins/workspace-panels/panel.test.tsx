@@ -10,6 +10,7 @@ import {
   PaneFocusProvider,
   PaneProvider,
 } from "@/panels/pane-context";
+import { ToastProvider } from "@/contexts/toast-context";
 import { CoreRegistriesProvider } from "@/core-actions/testing";
 import { useSessionStore, type Agent, type WorkspaceDescriptor } from "@/stores/session-store";
 import { collectAllTabs, useWorkspaceLayoutStore } from "@/stores/workspace-layout-store";
@@ -191,13 +192,18 @@ describe("PluginPanel params, identity, revision, and tab.state delivery", () =>
       if (!paneValue) return null;
       return (
         <CoreRegistriesProvider>
-          <PaneProvider value={paneValue}>
-            <PaneFocusProvider
-              value={createPaneFocusContextValue({ isWorkspaceFocused: true, isPaneFocused: true })}
-            >
-              <PanelComponent />
-            </PaneFocusProvider>
-          </PaneProvider>
+          <ToastProvider>
+            <PaneProvider value={paneValue}>
+              <PaneFocusProvider
+                value={createPaneFocusContextValue({
+                  isWorkspaceFocused: true,
+                  isPaneFocused: true,
+                })}
+              >
+                <PanelComponent />
+              </PaneFocusProvider>
+            </PaneProvider>
+          </ToastProvider>
         </CoreRegistriesProvider>
       );
     }
