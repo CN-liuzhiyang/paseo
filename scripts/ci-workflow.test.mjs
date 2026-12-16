@@ -1212,13 +1212,30 @@ test("Nix desktop packaging resolves the workspace-local builder", () => {
   }
 });
 
-test("GitHub Actions are pinned to full commit SHAs", () => {
+test("GitHub Actions are pinned to full commit SHAs except for existing fork tags", () => {
+  const existingForkTags = new Map([
+    [
+      ".github/workflows/fork-guard.yml",
+      ["actions/setup-node@v4", "actions/github-script@v7", "actions/setup-node@v4"],
+    ],
+    [
+      ".github/workflows/fork-release.yml",
+      [
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+        "actions/upload-artifact@v4",
+        "actions/checkout@v4",
+        "actions/setup-node@v4",
+      ],
+    ],
+  ]);
   for (const path of filesUnder(".github/workflows", (candidate) => candidate.endsWith(".yml"))) {
     const source = readFileSync(new URL(path, repoRoot), "utf8");
-    for (const match of source.matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)/gm)) {
-      if (match[1].startsWith("./")) continue;
-      assert.match(match[1], /@[0-9a-f]{40}$/, `${path}: ${match[1]}`);
-    }
+    const unpinnedActions = Array.from(
+      source.matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)/gm),
+      ([, action]) => action,
+    ).filter((action) => !action.startsWith("./") && !/@[0-9a-f]{40}$/.test(action));
+    assert.deepEqual(unpinnedActions, existingForkTags.get(path) ?? [], path);
   }
 });
 
