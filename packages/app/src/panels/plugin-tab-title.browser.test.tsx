@@ -10,6 +10,7 @@ import { i18n } from "@/i18n/i18next";
 import { getFilePanelChoice } from "@/file-panels/choice/registry";
 import { filePanelRegistration } from "@/panels/file-panel";
 import { PaneFocusProvider, PaneProvider, type PaneContextValue } from "@/panels/pane-context";
+import { ToastProvider } from "@/contexts/toast-context";
 import { CoreRegistriesProvider } from "@/core-actions/testing";
 import { registerPanel } from "@/panels/panel-registry";
 import { pluginExecutionApprovals } from "@/plugins/execution-approval";
@@ -386,6 +387,14 @@ function makePaneContext(tab: WorkspaceTabDescriptor): PaneContextValue {
   };
 }
 
+function PluginTabTestProviders({ children }: { children: React.ReactNode }) {
+  return (
+    <CoreRegistriesProvider>
+      <ToastProvider>{children}</ToastProvider>
+    </CoreRegistriesProvider>
+  );
+}
+
 describe("PluginTab.setTitle browser integration", () => {
   let hostElement: HTMLElement;
   let root: Root;
@@ -428,13 +437,13 @@ describe("PluginTab.setTitle browser integration", () => {
         <PortalProvider>
           <PresentationProbe tab={WORKSPACE_TAB} />
           {mountPanel ? (
-            <CoreRegistriesProvider>
+            <PluginTabTestProviders>
               <PaneProvider value={paneContext}>
                 <PaneFocusProvider value={FOCUS_VALUE}>
                   <PluginPanel />
                 </PaneFocusProvider>
               </PaneProvider>
-            </CoreRegistriesProvider>
+            </PluginTabTestProviders>
           ) : null}
         </PortalProvider>,
       );
@@ -490,13 +499,13 @@ describe("PluginTab.setTitle browser integration", () => {
     root.render(
       <PortalProvider>
         <PresentationProbe tab={AGENT_TAB} />
-        <CoreRegistriesProvider>
+        <PluginTabTestProviders>
           <PaneProvider value={paneContext}>
             <PaneFocusProvider value={FOCUS_VALUE}>
               <PluginPanel />
             </PaneFocusProvider>
           </PaneProvider>
-        </CoreRegistriesProvider>
+        </PluginTabTestProviders>
       </PortalProvider>,
     );
     await expect.element(page.getByTestId("probe-label")).toHaveTextContent("Inspector");
@@ -526,7 +535,7 @@ describe("PluginTab.setTitle browser integration", () => {
           <PortalProvider>
             <PresentationProbe tab={FILE_TAB} />
             {mountPanel ? (
-              <CoreRegistriesProvider>
+              <PluginTabTestProviders>
                 <PaneProvider value={paneContext}>
                   <PaneFocusProvider value={FOCUS_VALUE}>
                     <RetainedPanelActivity active>
@@ -534,7 +543,7 @@ describe("PluginTab.setTitle browser integration", () => {
                     </RetainedPanelActivity>
                   </PaneFocusProvider>
                 </PaneProvider>
-              </CoreRegistriesProvider>
+              </PluginTabTestProviders>
             ) : null}
           </PortalProvider>
         </QueryClientProvider>,
@@ -598,13 +607,13 @@ describe("PluginTab.setTitle browser integration", () => {
     root.render(
       <PortalProvider>
         <PresentationProbe tab={MOUNT_TAB} />
-        <CoreRegistriesProvider>
+        <PluginTabTestProviders>
           <PaneProvider value={paneContext}>
             <PaneFocusProvider value={FOCUS_VALUE}>
               <PluginPanel />
             </PaneFocusProvider>
           </PaneProvider>
-        </CoreRegistriesProvider>
+        </PluginTabTestProviders>
       </PortalProvider>,
     );
 
@@ -643,13 +652,13 @@ describe("PluginTab.setTitle browser integration", () => {
       return (
         <PortalProvider>
           <PresentationProbe tab={STABLE_SETTERS_TAB} />
-          <CoreRegistriesProvider>
+          <PluginTabTestProviders>
             <PaneProvider value={paneContext}>
               <PaneFocusProvider value={FOCUS_VALUE}>
                 <PluginPanel />
               </PaneFocusProvider>
             </PaneProvider>
-          </CoreRegistriesProvider>
+          </PluginTabTestProviders>
         </PortalProvider>
       );
     }

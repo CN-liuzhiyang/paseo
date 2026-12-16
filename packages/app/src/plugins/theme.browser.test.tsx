@@ -6,6 +6,7 @@ import { Text } from "react-native";
 import { SafeAreaInsetsContext, type EdgeInsets } from "react-native-safe-area-context";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { applyAppearance } from "@/appearance/apply";
+import { ToastProvider } from "@/contexts/toast-context";
 import { CoreRegistriesProvider } from "@/core-actions/testing";
 import {
   DEFAULT_CODE_FONT_SIZE,
@@ -135,16 +136,18 @@ describe("plugin theme.fontSize", () => {
     await act(async () => {
       root?.render(
         <CoreRegistriesProvider>
-          <SafeAreaInsetsContext.Provider value={INSETS}>
-            <PluginSurfaceScreenView
-              serverId={SERVER_ID}
-              pluginId={PLUGIN_ID}
-              identity={IDENTITY}
-              params={SCREEN_PARAMS}
-              focused
-              onClose={noop}
-            />
-          </SafeAreaInsetsContext.Provider>
+          <ToastProvider>
+            <SafeAreaInsetsContext.Provider value={INSETS}>
+              <PluginSurfaceScreenView
+                serverId={SERVER_ID}
+                pluginId={PLUGIN_ID}
+                identity={IDENTITY}
+                params={SCREEN_PARAMS}
+                focused
+                onClose={noop}
+              />
+            </SafeAreaInsetsContext.Provider>
+          </ToastProvider>
         </CoreRegistriesProvider>,
       );
     });

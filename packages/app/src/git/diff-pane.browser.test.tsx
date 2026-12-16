@@ -15,7 +15,7 @@ import { DiffDocumentWorkspaceCacheProvider } from "@/git/diff-document/workspac
 import { ChangesSurface } from "@/git/diff-pane";
 import {
   checkoutCommitFileDiffQueryKey,
-  checkoutCommitsQueryKey,
+  checkoutCommitFilesQueryKey,
   checkoutDiffQueryKey,
   checkoutStatusQueryKey,
 } from "@/git/query-keys";
@@ -385,8 +385,7 @@ describe("inactive DiffDocument unmounting", () => {
         "srv-1": {
           serverInfo: {
             features: {
-              commitsList: true,
-              commitBaseClassification: true,
+              commitFiles: true,
             },
           },
           workspaces: new Map([
@@ -404,29 +403,15 @@ describe("inactive DiffDocument unmounting", () => {
     const queryClient = new QueryClient({
       defaultOptions: { queries: { retry: false } },
     });
-    queryClient.setQueryData(checkoutCommitsQueryKey("srv-1", "/repo"), {
-      baseRef: "origin/main",
-      commits: [
-        {
-          sha: "abc1234",
-          shortSha: "abc1234",
-          subject: "Initial commit",
-          authorName: "Test",
-          authorEmail: "test@example.com",
-          authoredAt: "2026-01-01T00:00:00Z",
-          isOnBase: false,
-          files: [
-            {
-              path: "src/app.ts",
-              oldPath: null,
-              status: "modified",
-              additions: 1,
-              deletions: 1,
-            },
-          ],
-        },
-      ],
-    });
+    queryClient.setQueryData(checkoutCommitFilesQueryKey("srv-1", "/repo", "abc1234"), [
+      {
+        path: "src/app.ts",
+        oldPath: null,
+        status: "modified",
+        additions: 1,
+        deletions: 1,
+      },
+    ]);
     queryClient.setQueryData(
       checkoutCommitFileDiffQueryKey("srv-1", "/repo", "abc1234", "src/app.ts"),
       {

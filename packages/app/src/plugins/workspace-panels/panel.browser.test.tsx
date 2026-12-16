@@ -15,6 +15,7 @@ import {
   PaneProvider,
   type PaneContextValue,
 } from "@/panels/pane-context";
+import { ToastProvider } from "@/contexts/toast-context";
 import { CoreRegistriesProvider } from "@/core-actions/testing";
 import { pluginExecutionApprovals } from "@/plugins/execution-approval";
 import { pluginRegistry } from "@/plugins/registry";
@@ -218,13 +219,15 @@ function mountPanel(tabId: string, insets: EdgeInsets, options?: { insideSheet?:
 
   const panelNode = (
     <CoreRegistriesProvider>
-      <PaneProvider value={paneValue}>
-        <PaneFocusProvider
-          value={createPaneFocusContextValue({ isWorkspaceFocused: true, isPaneFocused: true })}
-        >
-          <PanelComponent />
-        </PaneFocusProvider>
-      </PaneProvider>
+      <ToastProvider>
+        <PaneProvider value={paneValue}>
+          <PaneFocusProvider
+            value={createPaneFocusContextValue({ isWorkspaceFocused: true, isPaneFocused: true })}
+          >
+            <PanelComponent />
+          </PaneFocusProvider>
+        </PaneProvider>
+      </ToastProvider>
     </CoreRegistriesProvider>
   );
   const body = options?.insideSheet ? (

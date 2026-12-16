@@ -894,15 +894,15 @@ test.describe("Settings — compact master-detail", () => {
 
 async function measureDockedNavigation(page: import("@playwright/test").Page, width: number) {
   await page.setViewportSize({ width, height: 951 });
-  const schedules = page.getByRole("button", { name: /^Schedules/ }).filter({ visible: true });
+  const automations = page.getByRole("button", { name: /^Automations/ }).filter({ visible: true });
   const settings = page
     .getByRole("button", { name: "Settings", exact: true })
     .filter({ visible: true });
-  await expect(schedules).toBeVisible();
+  await expect(automations).toBeVisible();
   await expect(settings).toBeVisible();
   return {
     width,
-    schedules: await schedules.evaluate((el) => el.getBoundingClientRect().height),
+    automations: await automations.evaluate((el) => el.getBoundingClientRect().height),
     settings: await settings.evaluate((el) => el.getBoundingClientRect().height),
   };
 }
@@ -925,8 +925,8 @@ async function expectConsistentDockedNavigation(page: import("@playwright/test")
   for (const width of [600, 669, 719, 720]) {
     const narrow = await measureDockedNavigation(page, width);
     expect
-      .soft(narrow.schedules, `Schedules keeps its wide-layout density at ${width}`)
-      .toBeCloseTo(wide.schedules, 0);
+      .soft(narrow.automations, `Automations keeps its wide-layout density at ${width}`)
+      .toBeCloseTo(wide.automations, 0);
     expect
       .soft(narrow.settings, `Settings keeps its wide-layout density at ${width}`)
       .toBeCloseTo(wide.settings, 0);

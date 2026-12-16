@@ -19,6 +19,7 @@ import { seedSessionHosts } from "@/test/seed-session";
 import { pluginExecutionApprovals } from "./execution-approval";
 import { pluginRegistry } from "./registry";
 import { PluginSurfaceScreenView } from "./surface-screen";
+import { ToastProvider } from "@/contexts/toast-context";
 import { CoreRegistriesProvider } from "@/core-actions/testing";
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
@@ -147,7 +148,9 @@ function mountScreen(insets: EdgeInsets, options?: { insideSheet?: boolean }) {
   act(() =>
     root?.render(
       <CoreRegistriesProvider>
-        <SafeAreaInsetsContext.Provider value={insets}>{body}</SafeAreaInsetsContext.Provider>
+        <ToastProvider>
+          <SafeAreaInsetsContext.Provider value={insets}>{body}</SafeAreaInsetsContext.Provider>
+        </ToastProvider>
       </CoreRegistriesProvider>,
     ),
   );

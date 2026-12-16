@@ -66,7 +66,7 @@ test.describe("Sidebar footer on a touch screen", () => {
       await openFooterOverflow(page);
       await expectFooterOverflowActions(page, [
         "Usage",
-        "Schedules",
+        "Automations",
         "Archived",
         "Help and support",
       ]);
@@ -114,7 +114,7 @@ test.describe("More sheet on a phone narrower than the footer line", () => {
     await expectPhoneMoreRows(page, [
       "Usage",
       "Archived",
-      "Schedules",
+      "Automations",
       "Add project",
       "Help and support",
     ]);
