@@ -1,6 +1,7 @@
 import type { Command } from "commander";
 import { PARENT_AGENT_ID_LABEL } from "@getpaseo/protocol/agent-labels";
 import type { AgentSnapshotPayload } from "@getpaseo/protocol/messages";
+import { shortenHomePath } from "../../utils/paths.js";
 import { connectToDaemon } from "../../utils/client.js";
 import type { CommandOptions, ListResult, OutputSchema, CommandError } from "../../output/index.js";
 import { resolveDisplayModel } from "./display-model.js";
@@ -82,15 +83,6 @@ function createInspectSchema(agent: AgentInspect): OutputSchema<InspectRow> {
   };
 }
 
-/** Shorten home directory in path */
-function shortenPath(path: string): string {
-  const home = process.env.HOME;
-  if (home && path.startsWith(home)) {
-    return "~" + path.slice(home.length);
-  }
-  return path;
-}
-
 /** Format cost in USD */
 export function formatCost(costUsd: number | null): string {
   if (costUsd === null) return "Unknown";
@@ -165,7 +157,7 @@ function toInspectRows(agent: AgentInspect): InspectRow[] {
     { key: "Archived", value: String(agent.Archived) },
     { key: "ArchivedAt", value: agent.ArchivedAt ?? "null" },
     { key: "Mode", value: agent.Mode },
-    { key: "Cwd", value: shortenPath(agent.Cwd) },
+    { key: "Cwd", value: shortenHomePath(agent.Cwd) },
     { key: "CreatedAt", value: agent.CreatedAt },
     { key: "UpdatedAt", value: agent.UpdatedAt },
   ];

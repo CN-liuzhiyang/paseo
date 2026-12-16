@@ -1,6 +1,7 @@
 import { useCallback, useMemo, type Dispatch, type ReactElement, type ReactNode } from "react";
 import { Text, View } from "react-native";
-import { Plus, X } from "lucide-react-native";
+import Plus from "lucide-react-native/icons/plus";
+import X from "lucide-react-native/icons/x";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import type { ScheduleAction, ScheduleTriggerSource } from "@getpaseo/protocol/schedule/types";

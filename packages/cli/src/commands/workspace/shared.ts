@@ -6,6 +6,7 @@ export interface WorkspaceRow {
   project: string;
   name: string;
   isolation: "local" | "worktree";
+  status: WorkspaceDescriptorPayload["status"];
   cwd: string;
   background: boolean;
   labels: string[];
@@ -18,6 +19,7 @@ export const workspaceSchema: OutputSchema<WorkspaceRow> = {
     { header: "PROJECT", field: "project", width: 20 },
     { header: "NAME", field: "name", width: 22 },
     { header: "ISOLATION", field: "isolation", width: 10 },
+    { header: "STATUS", field: "status", width: 10 },
     { header: "CWD", field: "cwd", width: 42 },
   ],
 };
@@ -37,6 +39,7 @@ export function toWorkspaceRow(workspace: WorkspaceDescriptorPayload): Workspace
     project: workspace.projectDisplayName,
     name: workspace.name,
     isolation: workspace.workspaceKind === "worktree" ? "worktree" : "local",
+    status: workspace.status,
     cwd: workspace.workspaceDirectory,
     background: workspace.background === true,
     labels: workspace.labels ?? [],

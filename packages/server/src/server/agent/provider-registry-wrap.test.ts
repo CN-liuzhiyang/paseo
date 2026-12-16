@@ -1,9 +1,13 @@
+import { ProviderOverridesSchema } from "@getpaseo/protocol/provider-config";
 import { describe, expect, test } from "vitest";
 
+import { createTestLogger } from "../../test-utils/test-logger.js";
 import type {
   AgentCapabilityFlags,
+  AgentClient,
   AgentPromptInput,
   AgentSession,
+  AgentSessionConfig,
   AgentStreamEvent,
   AgentRuntimeInfo,
   SteerActiveTurnOptions,
@@ -11,9 +15,7 @@ import type {
   ImportedTimelineEntry,
 } from "./agent-sdk-types.js";
 import { buildProviderRegistry, wrapSessionProvider } from "./provider-registry.js";
-import { ProviderOverridesSchema } from "@getpaseo/protocol/provider-config";
 import { findUsagePrice } from "./providers/codex/usage-pricing.js";
-import { createTestLogger } from "../../test-utils/test-logger.js";
 
 test("profile pricing wins before parent rules and builtins without becoming provider options", () => {
   const parent = {
@@ -55,7 +57,12 @@ type OptionalAgentSessionMethodName = {
 }[keyof AgentSession];
 
 const OPTIONAL_AGENT_SESSION_METHOD_NAMES = [
+  "usageSession",
   "steerActiveTurn",
+  "forceInterrupt",
+  "stopBackgroundWork",
+  "canStopRuntime",
+  "hasPendingWakeup",
   "listCommands",
   "setModel",
   "setThinkingOption",
@@ -102,6 +109,11 @@ class FakeSession implements AgentSession {
   readonly steers: Array<{ prompt: AgentPromptInput; options: SteerActiveTurnOptions }> = [];
   readonly features = [];
   readonly recordedCalls: string[] = [];
+
+  usageSession() {
+    this.recordedCalls.push("usageSession");
+    return null;
+  }
 
   async run() {
     this.recordedCalls.push("run");
@@ -169,8 +181,26 @@ class FakeSession implements AgentSession {
     this.recordedCalls.push("interrupt");
   }
 
+  async forceInterrupt() {
+    this.recordedCalls.push("forceInterrupt");
+  }
+
+  async stopBackgroundWork(_id: string) {
+    this.recordedCalls.push("stopBackgroundWork");
+  }
+
   async close() {
     this.recordedCalls.push("close");
+  }
+
+  async canStopRuntime() {
+    this.recordedCalls.push("canStopRuntime");
+    return true;
+  }
+
+  hasPendingWakeup() {
+    this.recordedCalls.push("hasPendingWakeup");
+    return false;
   }
 
   async listCommands() {
@@ -223,7 +253,12 @@ describe("wrapSessionProvider", () => {
     const session = new FakeSession();
     const wrapped = wrapSessionProvider("custom-claude", session);
 
+    expect(wrapped.usageSession?.()).toBeNull();
     await wrapped.steerActiveTurn?.("follow-up", { expectedTurnId: "turn-1" });
+    await wrapped.forceInterrupt?.();
+    await wrapped.stopBackgroundWork?.("background-1");
+    expect(await wrapped.canStopRuntime?.()).toBe(true);
+    expect(wrapped.hasPendingWakeup?.()).toBe(false);
     await wrapped.listCommands?.();
     await wrapped.setModel?.("sonnet");
     await wrapped.setThinkingOption?.("high");
@@ -238,7 +273,12 @@ describe("wrapSessionProvider", () => {
       { prompt: "follow-up", options: { expectedTurnId: "turn-1" } },
     ]);
     expect(session.recordedCalls).toEqual([
+      "usageSession",
       "steerActiveTurn",
+      "forceInterrupt",
+      "stopBackgroundWork",
+      "canStopRuntime",
+      "hasPendingWakeup",
       "listCommands",
       "setModel",
       "setThinkingOption",
@@ -258,7 +298,8 @@ describe("wrapSessionProvider", () => {
     expect(wrapped.id).toBe("session-2");
     expect(wrapped.capabilities).toEqual(session.capabilities);
     expect(wrapped.initialTimeline).toEqual(session.initialTimeline);
-    session.steerActiveTurn = undefined;
+    const inner: AgentSession = session;
+    inner.steerActiveTurn = undefined;
     expect(wrapped.steerActiveTurn).toBeUndefined();
   });
 
@@ -281,5 +322,63 @@ describe("wrapSessionProvider", () => {
     const session: AgentSession = new FakeSession();
     session.steerActiveTurn = undefined;
     expect(wrapSessionProvider("custom-claude", session).steerActiveTurn).toBeUndefined();
+  });
+});
+
+describe("wrapClientProvider", () => {
+  test("forwards listCommands with inner provider identity and merged defaults", async () => {
+    const seenConfigs: AgentSessionConfig[] = [];
+    const inner: AgentClient = {
+      provider: "opencode",
+      capabilities: CAPABILITIES,
+      async isAvailable() {
+        return true;
+      },
+      async createSession() {
+        throw new Error("unexpected createSession fallback");
+      },
+      async resumeSession() {
+        throw new Error("not implemented");
+      },
+      async fetchCatalog() {
+        throw new Error("unexpected catalog fetch");
+      },
+      async listCommands(config) {
+        seenConfigs.push(config);
+        return [{ name: "status", description: "Show status" }];
+      },
+    };
+
+    const registry = buildProviderRegistry(createTestLogger(), {
+      pluginProviders: {
+        "custom-opencode": {
+          id: "custom-opencode",
+          label: "Custom OpenCode",
+          description: "Wrapped test client",
+          supportsLaunchWrap: false,
+          defaultModeId: null,
+          modes: [],
+          createClient: () => inner,
+        },
+      },
+      providerOverrides: {
+        "custom-opencode": {
+          options: { model: "default-model" },
+        },
+      },
+    });
+
+    const wrapped = registry["custom-opencode"]!.createClient(createTestLogger());
+    expect(wrapped.listCommands).toBeDefined();
+    await expect(
+      wrapped.listCommands!({ provider: "custom-opencode", cwd: "/tmp/repo" }),
+    ).resolves.toEqual([{ name: "status", description: "Show status" }]);
+    expect(seenConfigs).toEqual([
+      {
+        provider: "opencode",
+        cwd: "/tmp/repo",
+        providerOptions: { model: "default-model" },
+      },
+    ]);
   });
 });

@@ -13,12 +13,10 @@ import {
   type CreateScheduleInput,
   type StoredSchedule,
 } from "@getpaseo/protocol/schedule/types";
-import {
-  getCheckoutSnapshotFacts,
-  resolveRepositoryDefaultBranch,
-} from "../../utils/checkout-git.js";
+import { getCheckoutSnapshotFacts } from "../../utils/checkout-git.js";
 import { getRealpathAwareRelativePath } from "../../utils/path.js";
 import { runGitCommand } from "../../utils/run-git-command.js";
+import { resolveRepositoryDefaultBranch } from "../../utils/worktree-base-ref.js";
 import { READ_ONLY_GIT_ENV } from "../checkout-git-utils.js";
 import { deriveProjectKey } from "../project-key.js";
 import { writeJsonFileAtomic } from "../atomic-file.js";
