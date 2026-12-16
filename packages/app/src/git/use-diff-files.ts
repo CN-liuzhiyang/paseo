@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { CheckoutCommitFile, ParsedDiffFile } from "@getpaseo/protocol/messages";
 import { useRetainedPanelActive } from "@/components/retained-panel";
 import { useFetchQueries, useFetchQuery } from "@/data/query";
-import { checkoutCommitFilesQueryKey, COMMIT_FILE_DIFF_STALE_TIME } from "@/git/query-keys";
+import { COMMIT_FILE_DIFF_STALE_TIME } from "@/git/query-keys";
 import { commitFileDiffQueryOptions } from "./commit-file-diff-query";
 import { useHostRuntimeClient, useHostRuntimeIsConnected } from "@/runtime/host-runtime";
 import { useSessionStore } from "@/stores/session-store";
@@ -58,6 +58,10 @@ export function resolveCommitDiffFiles(
 }
 
 const EMPTY_COMMIT_FILES: CheckoutCommitFile[] = [];
+
+export function checkoutCommitFilesQueryKey(serverId: string, cwd: string, sha: string) {
+  return ["checkoutCommitFiles", serverId, cwd, sha] as const;
+}
 
 export function useCommitDiffFiles(ctx: CommitDiffFilesContext): CommitDiffFilesResult {
   const { serverId, cwd, sha, enabled = true } = ctx;

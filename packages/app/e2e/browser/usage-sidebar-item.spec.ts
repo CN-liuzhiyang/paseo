@@ -1113,7 +1113,6 @@ test("hiding and showing the sidebar preserves the five-minute poll schedule and
   await expect(usageItem(page)).toHaveCount(0);
   await fastForwardUsageClock(page, usage, 15_000);
   await openCompactSidebar(page);
-  await openPhoneMoreSheet(page);
   await expectPinnedUsage(page, ["31% 5h"]);
   expect(usage.listRequests()).toEqual(initialRequests);
 

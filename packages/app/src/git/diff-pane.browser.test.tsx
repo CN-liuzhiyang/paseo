@@ -15,10 +15,10 @@ import { DiffDocumentWorkspaceCacheProvider } from "@/git/diff-document/workspac
 import { ChangesSurface } from "@/git/diff-pane";
 import {
   checkoutCommitFileDiffQueryKey,
-  checkoutCommitFilesQueryKey,
   checkoutDiffQueryKey,
   checkoutStatusQueryKey,
 } from "@/git/query-keys";
+import { checkoutCommitFilesQueryKey } from "@/git/use-diff-files";
 import {
   resetWorkingDiffComparisons,
   selectWorkingDiffComparison,
