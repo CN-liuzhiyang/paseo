@@ -1213,18 +1213,10 @@ test("Nix desktop packaging resolves the workspace-local builder", () => {
 });
 
 test("GitHub Actions are pinned to full commit SHAs", () => {
-  // Existing tag references in fork workflows are kept during the upstream sync.
-  const forkActionTags = new Map([
-    [".github/workflows/fork-guard.yml", ["actions/github-script@v7", "actions/setup-node@v4"]],
-    [
-      ".github/workflows/fork-release.yml",
-      ["actions/checkout@v4", "actions/setup-node@v4", "actions/upload-artifact@v4"],
-    ],
-  ]);
   for (const path of filesUnder(".github/workflows", (candidate) => candidate.endsWith(".yml"))) {
     const source = readFileSync(new URL(path, repoRoot), "utf8");
     for (const match of source.matchAll(/^\s*(?:-\s*)?uses:\s*(\S+)/gm)) {
-      if (match[1].startsWith("./") || forkActionTags.get(path)?.includes(match[1])) continue;
+      if (match[1].startsWith("./")) continue;
       assert.match(match[1], /@[0-9a-f]{40}$/, `${path}: ${match[1]}`);
     }
   }
