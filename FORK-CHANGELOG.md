@@ -9,6 +9,39 @@ starts a release, `###` starts a section, everything else is ordinary markdown.
 The version must match the tag exactly — `fork-v1.0.2` is `## 1.0.2` — or the
 sheet will not mark it as the one you are running.
 
+## 1.12.0 - 2026-12-21
+
+Carries upstream Paseo v0.22.1. The previous fork release, 1.11.0, was based on upstream v0.21.3. See the full upstream notes for v0.22.0 and v0.22.1 in [CHANGELOG.md](CHANGELOG.md#0221---2026-12-19).
+
+### Added
+
+- Start a workspace without choosing a repository. Find, pin, archive, or restore standalone workspaces under **No project** in the sidebar.
+- Connect external MCP clients and cloud apps to Paseo using per-app tokens or OAuth sign-in approved from a connected device.
+- Open Antigravity subagent chats from their parent sessions and see Antigravity task updates as todos.
+
+### Improved
+
+- Desktop and daemon startup are faster, workspace refreshes run fewer Git processes, and the mobile sidebar stays responsive during rapid swipes.
+- Paseo checks for uncommitted changes, running agents, and plugin warnings before archiving a workspace or removing a project.
+- Commit diff tabs remember which files you collapsed. Automation creation buttons use localized labels.
+
+### Fixed
+
+- Fixed blank Markdown flashes and jumps to older turns when switching to cached chats on iOS and Android.
+- Fixed Antigravity disconnects that could interrupt every Antigravity agent when resuming a session with nested subagents or closing a subagent during discovery.
+- Fixed the missing `zod-aot` type dependency when type-checking plugins against the v0.22.0 packages.
+
+### Upgrade notes
+
+- MCP integrations using `notifyOnFinish` on `create_agent` or `send_agent_prompt` should migrate to durable agent subscriptions. Use `subscribe_agent` to follow an existing agent or the `subscribe` and `detached` options when creating one.
+- The local CLI and desktop app now use a private Unix socket or Windows named pipe. Clients connecting over localhost TCP to a password-protected daemon must supply its password.
+
+### Included fork commits
+
+- `ef27c13c5` (PR #30) merges the upstream v0.22.1 sync (`3a908f9ff`) and carries forward the fork’s Automations and plugin result delivery.
+- `69e71269f` preserves collapsed files in commit diff tabs and updates automation and plugin delivery tests. `0ca944bc8` fixes automation labels and updates schedule and plugin validation tests.
+- `3551ba48b` loads structured-output support only when the CLI needs it.
+
 ## 1.11.0 - 2026-12-16
 
 Carries upstream Paseo v0.21.3. The previous fork release, 1.10.0, was based on upstream v0.19.3. See the full upstream notes for v0.20.0 through v0.21.3 in [CHANGELOG.md](CHANGELOG.md#0213---2026-12-13).
