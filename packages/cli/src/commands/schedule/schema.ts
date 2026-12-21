@@ -1,4 +1,4 @@
-import type { OutputSchema } from "../../output/index.js";
+import { inspectId, type InspectRow, type OutputSchema } from "../../output/index.js";
 import { formatCadence, formatDelivery, formatTarget, type ScheduleRow } from "./shared.js";
 import type {
   ScheduleChannelRecord,
@@ -27,16 +27,9 @@ export const heartbeatSchema: OutputSchema<ScheduleRow> = {
   columns: scheduleSchema.columns.filter((column) => column.field !== "workspace"),
 };
 
-export interface ScheduleInspectRow {
-  key: string;
-  value: string;
-}
-
-export function createScheduleInspectSchema(
-  record: ScheduleRecord,
-): OutputSchema<ScheduleInspectRow> {
+export function createScheduleInspectSchema(record: ScheduleRecord): OutputSchema<InspectRow> {
   return {
-    idField: "key",
+    idField: inspectId,
     columns: [
       { header: "KEY", field: "key", width: 18 },
       { header: "VALUE", field: "value", width: 80 },
@@ -129,9 +122,9 @@ export function toScheduleChannelRows(channel: ScheduleChannelRecord): ScheduleC
   }));
 }
 
-export function createScheduleInspectRows(schedule: ScheduleRecord): ScheduleInspectRow[] {
+export function createScheduleInspectRows(schedule: ScheduleRecord): InspectRow[] {
   return [
-    { key: "Id", value: schedule.id },
+    { key: "Id", value: schedule.id, isId: true },
     { key: "Name", value: schedule.name ?? "null" },
     { key: "Prompt", value: schedule.prompt },
     {

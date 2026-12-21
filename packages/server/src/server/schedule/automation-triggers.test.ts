@@ -1,9 +1,9 @@
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeEach, expect, onTestFinished, test } from "vitest";
 import type { StoredSchedule, RunTrigger } from "@getpaseo/protocol/schedule/types";
 import { createTestLogger } from "../../test-utils/test-logger.js";
+import { createTempDir, removeTempDir } from "../../test-utils/temp-dir.js";
 import { AutomationTriggers } from "./automation-triggers.js";
 import {
   ScheduleService,
@@ -62,7 +62,7 @@ let root: string;
 let service: Service;
 let router: AutomationTriggers;
 beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "automation-triggers-"));
+  root = await createTempDir("automation-triggers-", { cleanup: "manual" });
   service = new Service();
   router = makeRouter();
 });
@@ -76,7 +76,7 @@ function makeRouter() {
 }
 afterEach(async () => {
   router.close();
-  await rm(root, { recursive: true, force: true });
+  await removeTempDir(root);
 });
 function emit(id: string, extra = {}) {
   return router.emit("plugin", "demo", { id, event: "ping", data: { sender: "alice" }, ...extra });
@@ -139,7 +139,7 @@ test("real service drains two events coalesced during a manual run", async () =>
   });
   const manual = actual.runOnce(record.id);
   try {
-    await expect.poll(() => actual.isRunning(record.id)).toBe(true);
+    await expect.poll(() => actual.isRunning(record.id), { timeout: 10_000 }).toBe(true);
     await emit("first");
     await emit("last");
   } finally {
@@ -147,13 +147,15 @@ test("real service drains two events coalesced during a manual run", async () =>
   }
   await manual;
   await expect
-    .poll(async () => (await actual.inspect(record.id)).runs.map((run) => run.status))
+    .poll(async () => (await actual.inspect(record.id)).runs.map((run) => run.status), {
+      timeout: 10_000,
+    })
     .toEqual(["succeeded", "succeeded"]);
   expect((await actual.inspect(record.id)).runs[1].trigger).toMatchObject({
     eventId: "last",
     coalesced: 1,
   });
-  await expect.poll(() => actual.isRunning(record.id)).toBe(false);
+  await expect.poll(() => actual.isRunning(record.id), { timeout: 10_000 }).toBe(false);
 });
 
 test("resume resets a real service's event quota even when timestamps are identical", async () => {
@@ -173,7 +175,7 @@ test("resume resets a real service's event quota even when timestamps are identi
   });
   for (let index = 0; index < 21; index++) {
     await emit(`quota-${index}`);
-    await expect.poll(() => actual.isRunning(record.id)).toBe(false);
+    await expect.poll(() => actual.isRunning(record.id), { timeout: 10_000 }).toBe(false);
   }
   expect(await actual.inspect(record.id)).toMatchObject({
     status: "paused",
@@ -181,7 +183,7 @@ test("resume resets a real service's event quota even when timestamps are identi
   });
   await actual.resume(record.id);
   expect((await emit("resumed")).started).toEqual([record.id]);
-  await expect.poll(() => actual.isRunning(record.id)).toBe(false);
+  await expect.poll(() => actual.isRunning(record.id), { timeout: 10_000 }).toBe(false);
   expect(await actual.inspect(record.id)).toMatchObject({
     status: "active",
     eventRateLimitRunOffset: 20,

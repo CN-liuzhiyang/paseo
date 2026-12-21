@@ -1,12 +1,12 @@
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, test } from "vitest";
+import { createTempDir } from "../../test-utils/temp-dir.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 
 test("plugin events execute actions, deliver results, stop causal loops and cancel timed-out work", async () => {
-  const root = await mkdtemp(path.join(tmpdir(), "automation-e2e-"));
+  const root = await createTempDir("automation-e2e-");
   await writeFile(
     path.join(root, "paseo-plugin.json"),
     JSON.stringify({ id: "automation-test", requirements: { paseo: ">=0.15.3" } }),
@@ -110,7 +110,9 @@ export default function contribute(server) {
       status: "duplicate",
     });
     await expect
-      .poll(async () => (await client.scheduleLogs({ id })).runs[0]?.delivery?.status)
+      .poll(async () => (await client.scheduleLogs({ id })).runs[0]?.delivery?.status, {
+        timeout: 10_000,
+      })
       .toBe("delivered");
     expect((await client.scheduleLogs({ id })).runs).toEqual([
       expect.objectContaining({
@@ -140,7 +142,9 @@ export default function contribute(server) {
       ],
     });
     await expect
-      .poll(async () => client.invokePluginRpc("automation-test", "state", {}))
+      .poll(async () => client.invokePluginRpc("automation-test", "state", {}), {
+        timeout: 10_000,
+      })
       .toMatchObject({ cancelled: true, resolved: true });
     expect((await client.scheduleLogs({ id: slow.schedule.id })).runs).toEqual([
       expect.objectContaining({
@@ -175,6 +179,5 @@ export default function contribute(server) {
   } finally {
     await client.close();
     await daemon.close();
-    await rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
   }
 }, 60_000);

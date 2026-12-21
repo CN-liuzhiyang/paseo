@@ -1,3 +1,4 @@
+import { i18n } from "@/i18n/i18next";
 import type { ScheduleSummary } from "@getpaseo/protocol/schedule/types";
 import { describe, expect, it } from "vitest";
 import { resolveSchedule, scheduleBucket, type ScheduleTargetAgent } from "./schedule-derivation";
@@ -49,6 +50,7 @@ function resolve(
     agentDataLoaded: options?.agentDataLoaded ?? true,
     workspacesByKey: new Map(options?.workspaces ?? []),
     workspaceDataLoaded: options?.workspaceDataLoaded ?? true,
+    t: i18n.t,
   });
 }
 
@@ -163,6 +165,7 @@ describe("resolveSchedule workspace target", () => {
         agentDataLoaded: true,
         workspacesByKey: emptyIndex,
         workspaceDataLoaded: canJudgeWorkspaceMissing(input),
+        t: i18n.t,
       });
 
     expect(resolveOnHost({ workspacesLoaded: true, hostOnline: true })).toMatchObject({
@@ -211,6 +214,17 @@ describe("resolveSchedule target line", () => {
       agents: [[`host-1:${AGENT_ID}`, { title: "  ", provider: "codex" }]],
     });
     expect(result.target.label).toBe("Untitled agent");
+  });
+
+  it("labels agent targets in the selected language", async () => {
+    const language = i18n.language;
+    try {
+      await i18n.changeLanguage("ko");
+      const schedule = makeSchedule({ target: { type: "agent", agentId: AGENT_ID } });
+      expect(resolve(schedule).target.label).toBe("에이전트를 사용할 수 없습니다");
+    } finally {
+      await i18n.changeLanguage(language);
+    }
   });
 
   it("labels a gone agent target as unavailable with no glyph", () => {

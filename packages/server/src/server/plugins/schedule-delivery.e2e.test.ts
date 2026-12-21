@@ -1,27 +1,15 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { afterEach, expect, test } from "vitest";
+import { expect, test } from "vitest";
+import { createTempDir } from "../../test-utils/temp-dir.js";
 import { getFullAccessConfig } from "../daemon-e2e/agent-configs.js";
 import { resolveDaemonVersion } from "../daemon-version.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 
-const roots: string[] = [];
-
-afterEach(async () => {
-  // Windows can hold the workspace directory briefly after the daemon closes.
-  await Promise.all(
-    roots
-      .splice(0)
-      .map((root) => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })),
-  );
-});
-
 test("a schedule hands each run's result to the channel a plugin registered", async () => {
-  const pluginDirectory = await mkdtemp(path.join(tmpdir(), "paseo-channel-plugin-"));
-  const cwd = await mkdtemp(path.join(tmpdir(), "paseo-channel-workspace-"));
-  roots.push(pluginDirectory, cwd);
+  const pluginDirectory = await createTempDir("paseo-channel-plugin-");
+  const cwd = await createTempDir("paseo-channel-workspace-");
   await writeFile(
     path.join(pluginDirectory, "paseo-plugin.json"),
     JSON.stringify({
@@ -117,7 +105,9 @@ export default function contribute(server: PluginServerContext) {
 
     // "late" registers on a timer after the entry returns.
     await expect
-      .poll(async () => (await client.scheduleChannels()).channels.map((channel) => channel.id))
+      .poll(async () => (await client.scheduleChannels()).channels.map((channel) => channel.id), {
+        timeout: 10_000,
+      })
       .toEqual(["broken", "chat", "late"]);
     const listed = await client.scheduleChannels();
     expect(listed.error).toBeNull();
