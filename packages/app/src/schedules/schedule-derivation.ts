@@ -1,4 +1,5 @@
 import type { ScheduleSummary } from "@getpaseo/protocol/schedule/types";
+import type { TFunction } from "i18next";
 import {
   buildScheduleWorkspaceKey,
   describeScheduleCwd,
@@ -49,6 +50,8 @@ export interface ResolveScheduleInput {
   workspacesByKey: ReadonlyMap<string, ScheduleWorkspaceRef>;
   /** Same cold-cache rule for the workspaces a schedule is bound to. */
   workspaceDataLoaded: boolean;
+  /** Translator for the active language; callers re-resolve when it changes. */
+  t: TFunction;
 }
 
 function agentKey(serverId: string, agentId: string): string {
@@ -100,9 +103,12 @@ function resolveTarget(input: ResolveScheduleInput): ScheduleTargetResolution {
   if (schedule.target.type === "agent") {
     const agent = agentsByKey.get(agentKey(serverId, schedule.target.agentId));
     if (agent) {
-      return { label: agent.title?.trim() || "Untitled agent", provider: agent.provider };
+      return {
+        label: agent.title?.trim() || input.t("schedules.untitledAgent"),
+        provider: agent.provider,
+      };
     }
-    return { label: "Agent unavailable", provider: null };
+    return { label: input.t("schedules.agentUnavailable"), provider: null };
   }
   const provider = schedule.target.config.provider;
   const workspace = findTargetWorkspace(input);
@@ -110,7 +116,7 @@ function resolveTarget(input: ResolveScheduleInput): ScheduleTargetResolution {
     return { label: `${workspace.name} · ${workspace.projectName}`, provider };
   }
   if (isWorkspaceTargetGone(input)) {
-    return { label: "Workspace unavailable", provider };
+    return { label: input.t("workspace.route.recovery.unavailableTitle"), provider };
   }
   return {
     label: describeScheduleCwd({ serverId, cwd: schedule.target.config.cwd, projectNameByCwd }),

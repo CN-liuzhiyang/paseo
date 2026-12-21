@@ -1,3 +1,4 @@
+import { useTranslation } from "react-i18next";
 import {
   useCallback,
   useEffect,
@@ -11,7 +12,6 @@ import { useIsFocused } from "expo-router/react-navigation";
 import CalendarClock from "lucide-react-native/icons/calendar-clock";
 import FolderGit2 from "lucide-react-native/icons/folder-git-2";
 import Plus from "lucide-react-native/icons/plus";
-import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import { MenuHeader } from "@/components/headers/menu-header";
 import { ExternalLink } from "@/components/ui/external-link";
@@ -58,11 +58,6 @@ type FormState =
   | { mode: "create" }
   | { mode: "edit"; serverId: string; schedule: ScheduleSummary };
 
-const STATUS_FILTER_OPTIONS: { value: ScheduleBucket; label: string; testID: string }[] = [
-  { value: "runnable", label: "Active", testID: "schedules-filter-active" },
-  { value: "ended", label: "Ended", testID: "schedules-filter-ended" },
-];
-
 const EMPTY_SCHEDULES: AggregatedSchedule[] = [];
 
 export function SchedulesScreen(): ReactElement {
@@ -76,6 +71,7 @@ export function SchedulesScreen(): ReactElement {
 }
 
 function SchedulesScreenContent(): ReactElement {
+  const { t } = useTranslation();
   const { loadState, hostWarnings, isError, refetch } = useSchedules();
   const schedules = loadState.status === "loaded" ? loadState.data : EMPTY_SCHEDULES;
   const { agents } = useAggregatedAgents({ includeArchived: true });
@@ -119,7 +115,6 @@ function SchedulesScreenContent(): ReactElement {
     () => hosts.filter((host) => sourceHostIds.split(" ").includes(host.serverId)),
     [hosts, sourceHostIds],
   );
-  const { t } = useTranslation();
   const [selectedHost, setSelectedHost] = useState(ALL_HOSTS_OPTION_ID);
   const [statusFilter, setStatusFilter] = useState<ScheduleBucket>("runnable");
 
@@ -175,6 +170,7 @@ function SchedulesScreenContent(): ReactElement {
           workspacesLoaded: workspaceReadyHosts.includes(schedule.serverId),
           hostOnline: connectionStatuses.get(schedule.serverId) === "online",
         }),
+        t,
       }),
     }));
   }, [
@@ -185,6 +181,7 @@ function SchedulesScreenContent(): ReactElement {
     workspacesByKey,
     workspaceReadyHosts,
     connectionStatuses,
+    t,
   ]);
 
   const visibleRows = useMemo<ScheduleRowView[]>(() => {
@@ -274,6 +271,13 @@ function SchedulesScreenBody({
 }): ReactElement {
   const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
+  const statusOptions = useMemo<{ value: ScheduleBucket; label: string; testID: string }[]>(
+    () => [
+      { value: "runnable", label: t("schedules.active"), testID: "schedules-filter-active" },
+      { value: "ended", label: t("schedules.ended"), testID: "schedules-filter-ended" },
+    ],
+    [t],
+  );
   const bodyState = resolveSchedulesScreenBodyState({ loadState, showLoadError });
 
   if (bodyState.kind === "loading") {
@@ -287,9 +291,9 @@ function SchedulesScreenBody({
   if (bodyState.kind === "load-error") {
     return (
       <View style={styles.centered}>
-        <Text style={styles.message}>Unable to load automations</Text>
+        <Text style={styles.message}>{t("schedules.loadFailed")}</Text>
         <Button variant="ghost" onPress={onRetry} testID="schedules-retry">
-          Try again
+          {t("schedules.retry")}
         </Button>
       </View>
     );
@@ -343,7 +347,7 @@ function SchedulesScreenBody({
           <SegmentedControl
             value={statusFilter}
             onValueChange={onStatusFilterChange}
-            options={STATUS_FILTER_OPTIONS}
+            options={statusOptions}
             testID="schedules-status-filter"
           />
         </View>
@@ -395,9 +399,9 @@ function SchedulesEmptyState({
     <View style={styles.emptyState} testID={testID}>
       <CalendarClock size={styles.emptyIcon.width} color={styles.emptyIcon.color} />
       <View style={styles.emptyTextStack}>
-        <Text style={styles.emptyTitle}>No active automations</Text>
+        <Text style={styles.emptyTitle}>{t("schedules.empty")}</Text>
         <Text style={styles.emptyDescription}>{t("automation.emptyDescription")}</Text>
-        <ExternalLink href="https://paseo.sh/docs/schedules" label="See docs" />
+        <ExternalLink href="https://paseo.sh/docs/schedules" label={t("schedules.docs")} />
       </View>
       <Button variant="outline" leftIcon={Plus} onPress={onCreate} testID="schedules-empty-new">
         {t("automation.new")}
@@ -407,6 +411,7 @@ function SchedulesEmptyState({
 }
 
 function SchedulesEndedEmptyState(): ReactElement {
+  const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
   return (
     <View
@@ -417,7 +422,7 @@ function SchedulesEndedEmptyState(): ReactElement {
     >
       <View style={styles.endedEmptyState}>
         <CalendarClock size={styles.emptyIcon.width} color={styles.emptyIcon.color} />
-        <Text style={styles.emptyTitle}>No ended automations</Text>
+        <Text style={styles.emptyTitle}>{t("schedules.noEnded")}</Text>
       </View>
     </View>
   );
@@ -428,13 +433,14 @@ function ScheduleHostWarningsBanner({
 }: {
   warnings: ScheduleHostWarning[];
 }): ReactElement {
+  const { t } = useTranslation();
   const isCompact = useIsCompactFormFactor();
   return (
     <View style={isCompact ? styles.horizontalGutterCompact : styles.horizontalGutterWide}>
       <View style={styles.errorsBanner} testID="schedules-host-errors">
         {warnings.map((warning) => (
           <Text key={warning.serverId} style={styles.errorsBannerText}>
-            {`${warning.serverName}: ${warning.reason === "connecting" ? "Still connecting" : "Could not load automations"}`}
+            {`${warning.serverName}: ${warning.reason === "connecting" ? t("schedules.connecting") : t("schedules.hostLoadFailed")}`}
           </Text>
         ))}
       </View>
@@ -468,6 +474,7 @@ const styles = StyleSheet.create((theme) => ({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    flexWrap: "wrap",
     gap: theme.spacing[3],
     paddingTop: theme.spacing[4],
   },
