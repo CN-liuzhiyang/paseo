@@ -5,13 +5,12 @@ import {
   ScheduleTargetSchema,
   ScheduleCadenceSchema,
   ScheduleRunSchema,
+  type CreateScheduleInput,
 } from "@getpaseo/protocol/schedule/types";
 import { projectAutomation } from "./automation-projection.js";
-import { join } from "node:path";
 import { ScheduleSession } from "../session/schedule/schedule-session.js";
 import type { SessionOutboundMessage } from "../messages.js";
 import { ScheduleService } from "./service.js";
-import { ScheduleStore } from "./store.js";
 import { AgentManager } from "../agent/agent-manager.js";
 import { AgentStorage } from "../agent/agent-storage.js";
 import { createTestLogger } from "../../test-utils/test-logger.js";
@@ -125,6 +124,7 @@ test("ScheduleSession projects every response for a session without automations 
     listChannels: async () => [],
     deliverToChannel: async () => {},
     validateAction: async () => {},
+    now: () => new Date("2026-01-01T00:00:00Z"),
     runner: async () => ({ agentId: null, output: "ok" }),
   });
   const messages: SessionOutboundMessage[] = [];
@@ -140,37 +140,29 @@ test("ScheduleSession projects every response for a session without automations 
   });
   try {
     await service.start();
-    await session.handleScheduleCreateRequest({
-      type: "schedule/create",
-      requestId: "create",
+    const input = {
       prompt: "legacy clock",
       cadence: { type: "cron", expression: "0 9 * * *" },
       target: { type: "new-agent", config: { provider: "claude", cwd: root } },
       triggers: [{ type: "event", source: "demo", event: "ping" }],
+      eventRateLimit: 5,
+    } satisfies CreateScheduleInput;
+    await session.handleScheduleCreateRequest({
+      ...input,
+      type: "schedule/create",
+      requestId: "create",
     });
     const [created] = await service.list();
     const id = created.id;
-    const store = new ScheduleStore(join(root, "schedules"), logger);
-    await store.update(id, (current) => ({
-      ...current,
-      pauseReason: "rate-limit",
-      eventRateLimitRunOffset: 0,
-      eventRateLimit: 5,
-      source: { kind: "project", projectKey: "project", automationId: "test", fingerprint: "fp" },
-      runs: [
-        {
-          id: "prior",
-          scheduledFor: "now",
-          startedAt: "now",
-          endedAt: "now",
-          status: "succeeded",
-          agentId: null,
-          error: null,
-          output: "ok",
-          trigger: { type: "manual" },
-        },
-      ],
-    }));
+    await service.runOnce(id);
+    await service.pause(id, "rate-limit");
+    await service.applySource(id, input, {
+      kind: "project",
+      projectKey: "project",
+      automationId: "test",
+      fingerprint: "fp",
+    });
+    await service.pause(id, "rate-limit");
     const hidden = await service.create({
       prompt: "hidden",
       cadence: { type: "none" },
@@ -226,11 +218,13 @@ test("ScheduleSession projects every response for a session without automations 
         for (const entry of message.payload.schedules)
           expect(OldScheduleSchema.omit({ runs: true }).safeParse(entry).success).toBe(true);
       }
-      if (message.type === "schedule/logs/response")
-        for (const run of message.payload.runs)
-          expect(ScheduleRunSchema.omit({ trigger: true }).strict().safeParse(run).success).toBe(
-            true,
-          );
+      if (message.type === "schedule/logs/response") {
+        const [run] = message.payload.runs;
+        expect(message.payload.runs).toHaveLength(1);
+        expect(ScheduleRunSchema.omit({ trigger: true }).strict().safeParse(run).success).toBe(
+          true,
+        );
+      }
     }
     expect(JSON.stringify(messages)).not.toMatch(
       /"(?:triggers|source|pauseReason|eventRateLimit\w*|trigger)":/,

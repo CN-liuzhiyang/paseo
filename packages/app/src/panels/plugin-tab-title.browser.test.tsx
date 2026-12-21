@@ -498,13 +498,13 @@ describe("PluginTab.setTitle browser integration", () => {
     root.render(
       <PortalProvider>
         <PresentationProbe tab={WORKSPACE_TAB} />
-        <CoreRegistriesProvider>
+        <PluginTabTestProviders>
           <PaneProvider value={paneContext}>
             <PaneFocusProvider value={FOCUS_VALUE}>
               <PluginPanel />
             </PaneFocusProvider>
           </PaneProvider>
-        </CoreRegistriesProvider>
+        </PluginTabTestProviders>
       </PortalProvider>,
     );
     await expect.element(page.getByTestId("probe-label")).toHaveTextContent("Overview");

@@ -1,9 +1,8 @@
 import { mkdir, writeFile, readFile, readdir, realpath } from "node:fs/promises";
 import { join } from "node:path";
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { AutomationSources } from "./automation-sources.js";
 import { ScheduleService } from "./service.js";
-import { ScheduleStore } from "./store.js";
 import { AgentManager } from "../agent/agent-manager.js";
 import { AgentStorage } from "../agent/agent-storage.js";
 import { createStub } from "../test-utils/class-mocks.js";
@@ -31,6 +30,10 @@ afterEach(async () => {
 });
 async function fixture(gitRepo = false) {
   const home = await createTempDir("automation-source-");
+  vi.stubEnv("GIT_CEILING_DIRECTORIES", home);
+  onTestFinished(() => {
+    vi.unstubAllEnvs();
+  });
   const repo = join(home, "repo");
   await mkdir(repo);
   const git = (args: string[]) => runGitCommand(args, { cwd: repo });
@@ -124,7 +127,6 @@ async function fixture(gitRepo = false) {
     errors,
     request,
     enable,
-    store: new ScheduleStore(join(home, "schedules"), logger),
   };
 }
 test.each([
@@ -145,7 +147,7 @@ test("repairs dangling records, rejects ordinary deletion, and forgets explicitl
   await f.sources.start();
   const id = await f.enable();
   await expect(f.service.delete(id)).rejects.toThrow("source forget");
-  await f.store.delete(id);
+  await f.service.delete(id, true);
   await f.sources.stop();
   await f.write({});
   const restarted = new AutomationSources(f.options);

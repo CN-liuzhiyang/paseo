@@ -269,7 +269,8 @@ function SchedulesScreenBody({
   onEdit: (schedule: AggregatedSchedule) => void;
   onOpenSources?: () => void;
 }): ReactElement {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const createLabel = t(i18n.resolvedLanguage === "en" ? "automation.new" : "schedules.new");
   const isCompact = useIsCompactFormFactor();
   const statusOptions = useMemo<{ value: ScheduleBucket; label: string; testID: string }[]>(
     () => [
@@ -303,7 +304,7 @@ function SchedulesScreenBody({
     return (
       <View style={styles.centered}>
         {hostWarnings.length > 0 ? <ScheduleHostWarningsBanner warnings={hostWarnings} /> : null}
-        <SchedulesEmptyState onCreate={onCreate} testID="schedules-empty" />
+        <SchedulesEmptyState onCreate={onCreate} createLabel={createLabel} />
         <SourcesButton onPress={onOpenSources} />
       </View>
     );
@@ -322,7 +323,7 @@ function SchedulesScreenBody({
           isCompact ? styles.horizontalGutterCompact : styles.horizontalGutterWide,
         ]}
       >
-        <SchedulesEmptyState onCreate={onCreate} testID="schedules-empty" />
+        <SchedulesEmptyState onCreate={onCreate} createLabel={createLabel} />
       </View>
     );
   }
@@ -354,7 +355,7 @@ function SchedulesScreenBody({
         <View style={styles.filterRowControls}>
           <SourcesButton onPress={onOpenSources} />
           <Button variant="outline" leftIcon={Plus} onPress={onCreate} testID="schedules-new">
-            {t("automation.new")}
+            {createLabel}
           </Button>
         </View>
       </View>
@@ -389,14 +390,14 @@ function SourcesButton({ onPress }: { onPress?: () => void }): ReactElement | nu
 
 function SchedulesEmptyState({
   onCreate,
-  testID,
+  createLabel,
 }: {
   onCreate: () => void;
-  testID?: string;
+  createLabel: string;
 }): ReactElement {
   const { t } = useTranslation();
   return (
-    <View style={styles.emptyState} testID={testID}>
+    <View style={styles.emptyState} testID="schedules-empty">
       <CalendarClock size={styles.emptyIcon.width} color={styles.emptyIcon.color} />
       <View style={styles.emptyTextStack}>
         <Text style={styles.emptyTitle}>{t("schedules.empty")}</Text>
@@ -404,7 +405,7 @@ function SchedulesEmptyState({
         <ExternalLink href="https://paseo.sh/docs/schedules" label={t("schedules.docs")} />
       </View>
       <Button variant="outline" leftIcon={Plus} onPress={onCreate} testID="schedules-empty-new">
-        {t("automation.new")}
+        {createLabel}
       </Button>
     </View>
   );

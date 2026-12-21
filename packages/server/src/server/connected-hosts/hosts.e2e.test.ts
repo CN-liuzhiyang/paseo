@@ -1,4 +1,5 @@
 import { randomBytes } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { inflateRawSync } from "node:zlib";
 import { z } from "zod";
 import pino from "pino";
@@ -558,7 +559,7 @@ class RoutePeer {
   }
 }
 
-import { mkdir, writeFile, readFile, chmod, stat, readdir } from "node:fs/promises";
+import { mkdir, writeFile, readFile, chmod, stat, readdir, symlink } from "node:fs/promises";
 import { join, dirname, basename } from "node:path";
 import { userInfo } from "node:os";
 import { resolveDaemonVersion } from "../daemon-version.js";
@@ -696,6 +697,11 @@ async function getBuiltCliEntrypoint(): Promise<string> {
   builtCliEntrypointPromise ??= (async () => {
     const outDir = await createTempDir("paseo-hosts-cli-", { cleanup: "manual" });
     builtCliDir = outDir;
+    // The CLI leaves server imports external, so the temporary bundle needs the workspace package.
+    const scopeDir = join(outDir, "node_modules", "@getpaseo");
+    const serverPackageDir = fileURLToPath(new URL("../../../", import.meta.url));
+    await mkdir(scopeDir, { recursive: true });
+    await symlink(serverPackageDir, join(scopeDir, "server"), "junction");
     const { entrypoint } = await buildCli({
       outDir,
       conditions: ["source"],
