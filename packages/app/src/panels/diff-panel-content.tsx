@@ -4,6 +4,7 @@ import { Text, View } from "react-native";
 import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native-unistyles";
 import invariant from "tiny-invariant";
+import { z } from "zod";
 import { useRetainedPanelActive } from "@/components/retained-panel";
 import { useIsCompactFormFactor } from "@/constants/layout";
 import { PaneContentToolbar } from "@/components/ui/pane-content-toolbar";
@@ -141,6 +142,11 @@ export function ChangesPanel() {
   );
 }
 
+const commitDiffStateSchema = z.strictObject({
+  collapsedFilePaths: z.array(z.string()),
+});
+const defaultCommitDiffState: z.infer<typeof commitDiffStateSchema> = { collapsedFilePaths: [] };
+
 export function CommitDiffPanel() {
   const { t } = useTranslation();
   const { workspace, target } = usePaneContext();
@@ -157,6 +163,18 @@ export function CommitDiffPanel() {
     enabled: Boolean(cwd),
   });
   const mode = useMemo(() => ({ kind: "commit" as const }), []);
+  const [commitDiffState, setCommitDiffState] = usePanelState(
+    commitDiffStateSchema,
+    defaultCommitDiffState,
+  );
+  const setCollapsedFilePaths = useCallback(
+    (collapsedFilePaths: string[]) => setCommitDiffState({ collapsedFilePaths }),
+    [setCommitDiffState],
+  );
+  const collapseState = useMemo(
+    () => ({ paths: commitDiffState.collapsedFilePaths, onChange: setCollapsedFilePaths }),
+    [commitDiffState.collapsedFilePaths, setCollapsedFilePaths],
+  );
 
   let body: ReactNode;
   if (!cwd) {
@@ -180,6 +198,7 @@ export function CommitDiffPanel() {
     body = (
       <DiffDocument
         files={files}
+        collapseState={collapseState}
         scrollStateRef={diffScrollStateRef}
         displayPreferences={panelPreferences.displayPreferences}
         mode={mode}

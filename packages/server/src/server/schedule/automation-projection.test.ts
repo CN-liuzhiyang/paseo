@@ -7,8 +7,6 @@ import {
   ScheduleRunSchema,
 } from "@getpaseo/protocol/schedule/types";
 import { projectAutomation } from "./automation-projection.js";
-import { mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ScheduleSession } from "../session/schedule/schedule-session.js";
 import type { SessionOutboundMessage } from "../messages.js";
@@ -17,6 +15,7 @@ import { ScheduleStore } from "./store.js";
 import { AgentManager } from "../agent/agent-manager.js";
 import { AgentStorage } from "../agent/agent-storage.js";
 import { createTestLogger } from "../../test-utils/test-logger.js";
+import { createTempDir } from "../../test-utils/temp-dir.js";
 
 // Snapshot the pre-extension union members and fields, rather than validating against the widened union.
 const OldScheduleSchema = StoredScheduleSchema.omit({
@@ -104,7 +103,7 @@ test("hides records an old client cannot parse", () => {
 });
 
 test("ScheduleSession projects every response for a session without automations capability", async () => {
-  const root = await mkdtemp(join(tmpdir(), "automation-projection-"));
+  const root = await createTempDir("automation-projection-");
   const logger = createTestLogger();
   const service = new ScheduleService({
     paseoHome: root,
@@ -244,6 +243,5 @@ test("ScheduleSession projects every response for a session without automations 
     expect(messages.at(-1)).toMatchObject({ payload: { schedule: null } });
   } finally {
     await service.stop();
-    await rm(root, { recursive: true, force: true });
   }
 });

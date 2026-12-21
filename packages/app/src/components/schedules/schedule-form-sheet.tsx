@@ -84,7 +84,11 @@ import {
   type ScheduleFormState,
   type ScheduleFormWorkspaceOption,
 } from "@/schedules/schedule-form-model";
-import { formatScheduleTriggers, isReadOnlyAutomation, validateCron } from "@/utils/schedule-format";
+import {
+  formatScheduleTriggers,
+  isReadOnlyAutomation,
+  validateCron,
+} from "@/utils/schedule-format";
 import { toErrorMessage } from "@/utils/error-messages";
 import { isWeb } from "@/constants/platform";
 import { getDeviceTimeZone } from "@/utils/device-timezone";

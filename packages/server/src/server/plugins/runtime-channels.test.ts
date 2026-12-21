@@ -1,9 +1,9 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { PassThrough } from "node:stream";
 import path from "node:path";
 import pino from "pino";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { createTempDir } from "../../test-utils/temp-dir.js";
 import { DaemonConfigStore } from "../daemon-config-store.js";
 import { PluginService } from "./index.js";
 import {
@@ -13,18 +13,12 @@ import {
 } from "./plugin-process-protocol.js";
 import { PluginRuntime } from "./runtime.js";
 
-const directories: string[] = [];
-
-afterEach(async () => {
+afterEach(() => {
   vi.useRealTimers();
-  await Promise.all(
-    directories.splice(0).map((directory) => rm(directory, { recursive: true, force: true })),
-  );
 });
 
 async function createPluginDirectory(id: string): Promise<string> {
-  const directory = await mkdtemp(path.join(tmpdir(), "paseo-channel-runtime-"));
-  directories.push(directory);
+  const directory = await createTempDir("paseo-channel-runtime-");
   await writeFile(path.join(directory, "paseo-plugin.json"), JSON.stringify({ id }), "utf8");
   await writeFile(
     path.join(directory, "index.server.ts"),
@@ -467,8 +461,7 @@ describe("PluginRuntime: a plugin delivering through another plugin's channel", 
 
 describe("PluginService.listChannels", () => {
   it("is empty while plugins are globally disabled and asks the runtime otherwise", async () => {
-    const home = await mkdtemp(path.join(tmpdir(), "paseo-channel-service-"));
-    directories.push(home);
+    const home = await createTempDir("paseo-channel-service-");
     const store = new DaemonConfigStore(home, {
       mcp: { injectIntoAgents: true },
       browserTools: { enabled: false },

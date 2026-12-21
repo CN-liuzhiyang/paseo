@@ -1,24 +1,13 @@
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import path from "node:path";
-import { afterEach, expect, test } from "vitest";
+import { expect, test } from "vitest";
+import { createTempDir } from "../../test-utils/temp-dir.js";
 import { resolveDaemonVersion } from "../daemon-version.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
 import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 
-const roots: string[] = [];
-
-afterEach(async () => {
-  await Promise.all(
-    roots
-      .splice(0)
-      .map((root) => rm(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 })),
-  );
-});
-
 async function writePlugin(input: { id: string; source: string }): Promise<string> {
-  const directory = await mkdtemp(path.join(tmpdir(), `paseo-deliver-${input.id}-`));
-  roots.push(directory);
+  const directory = await createTempDir(`paseo-deliver-${input.id}-`);
   await writeFile(
     path.join(directory, "paseo-plugin.json"),
     JSON.stringify({
