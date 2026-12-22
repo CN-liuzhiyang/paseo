@@ -9,6 +9,18 @@ starts a release, `###` starts a section, everything else is ordinary markdown.
 The version must match the tag exactly — `fork-v1.0.2` is `## 1.0.2` — or the
 sheet will not mark it as the one you are running.
 
+## 1.12.2
+
+Carries upstream Paseo v0.22.1. See the upstream release notes in [CHANGELOG.md](CHANGELOG.md#0221---2026-12-19).
+
+### Fixed
+
+- Windows desktop builds now check the fork's releases for updates.
+
+### Upgrade notes
+
+- Versions 1.12.0 and 1.12.1 check the upstream repository, so they won't notify you about this update. Download the Windows installer for 1.12.2 from the fork's release page and install it manually once. Future updates will come from the fork.
+
 ## 1.12.1
 
 Carries upstream Paseo v0.22.1. See the upstream release notes in [CHANGELOG.md](CHANGELOG.md#0221---2026-12-19).

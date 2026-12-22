@@ -86,6 +86,9 @@ jobs:
       - name: Install JS dependencies
         run: node scripts/npm-retry.mjs ci
 
+      - name: Set the desktop update feed to this fork
+        run: node fork-tools/patch-desktop-update-feed.mjs
+
       - name: Create the draft release
         shell: bash
         env:
