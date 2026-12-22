@@ -9,6 +9,14 @@ starts a release, `###` starts a section, everything else is ordinary markdown.
 The version must match the tag exactly — `fork-v1.0.2` is `## 1.0.2` — or the
 sheet will not mark it as the one you are running.
 
+## 1.12.1
+
+Carries upstream Paseo v0.22.1. See the upstream release notes in [CHANGELOG.md](CHANGELOG.md#0221---2026-12-19).
+
+### Added
+
+- Added Claude Opus 5.6 and Sonnet 5.6 on Claude Code 2.1.354 and later. Opus 5.6 is now the default Claude model, and Opus 5.5 and Sonnet 5.5 are listed under legacy models.
+
 ## 1.12.0 - 2026-12-21
 
 Carries upstream Paseo v0.22.1. The previous fork release, 1.11.0, was based on upstream v0.21.3. See the full upstream notes for v0.22.0 and v0.22.1 in [CHANGELOG.md](CHANGELOG.md#0221---2026-12-19).
