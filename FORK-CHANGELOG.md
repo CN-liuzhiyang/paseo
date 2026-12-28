@@ -9,6 +9,44 @@ starts a release, `###` starts a section, everything else is ordinary markdown.
 The version must match the tag exactly — `fork-v1.0.2` is `## 1.0.2` — or the
 sheet will not mark it as the one you are running.
 
+## 1.13.0
+
+Carries upstream Paseo v0.22.4. The previous fork release, 1.12.2, was based on upstream v0.22.1. See the full upstream notes for v0.22.2 through v0.22.4 in [CHANGELOG.md](CHANGELOG.md#0224---2026-12-22).
+
+### Added
+
+- A built-in Mistral Vibe provider, with plan usage in the Usage modal.
+- Plugins can add compact icon buttons with badges to the sidebar footer.
+
+### Improved
+
+- Chats with long turns open faster.
+- Pull request discovery and check polling are batched for GitHub Enterprise repositories on the same host.
+- More settings, navigation and Git hints are translated into Simplified Chinese.
+
+### Fixed
+
+- Rewinding a message restores its attached images and files to the composer.
+- Pasting content with both text and an image keeps both.
+- Dictation no longer drops or duplicates speech when you stop it, and no longer sends an English instruction that biased other languages.
+- On Windows and Linux, pressing Ctrl+W while Command Center is open no longer closes the window.
+- Cross-host agent subscriptions reconnect after a dropped link and deliver missed completions.
+- A corrupt `projects.json` is no longer overwritten as empty, and a failed agent metadata write no longer drops the ones queued after it.
+- A tag with the same name as a branch no longer disrupts merging, pushing, creating a pull request or commit history.
+- The first Claude Code tool call after automatic compaction no longer stays stuck as running.
+- Rejections from Codex prompt hooks now show their reason.
+- Gateway-prefixed Claude model IDs offer `xhigh` when the underlying model supports it.
+
+### Upgrade notes
+
+- When an agent creates or updates a schedule through MCP with a relative `cwd`, it now resolves from that agent's working directory instead of the daemon's. Use an absolute path to keep a daemon-side target.
+- Change requests whose head can't be verified as a live branch of the base repository, such as pull-ref heads on Gitea, Forgejo or Codeberg, no longer run workspace setup, scripts and teardown automatically.
+
+### Included fork commits
+
+- `b3fe47efc` (PR #33) merges the upstream v0.22.4 sync (`1ffdacc55`) and carries forward the fork's Automations and plugin result delivery.
+- `88ffab2d2` fixes formatting and the schedule documentation links.
+
 ## 1.12.2
 
 Carries upstream Paseo v0.22.1. See the upstream release notes in [CHANGELOG.md](CHANGELOG.md#0221---2026-12-19).
