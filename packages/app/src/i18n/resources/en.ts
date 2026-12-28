@@ -519,6 +519,10 @@ export const en = {
       insertAndSend: "Insert transcription and send",
       failed: "Dictation failed: {{error}}",
       failedRetry: "Dictation failed. Tap retry.",
+      empty: {
+        noAudio: "No audio was recorded. Is another app using the microphone?",
+        noTranscript: "No transcription was returned. Tap retry to try again.",
+      },
     },
     question: {
       responseFailed: "Could not send your response. Try again.",
@@ -2555,6 +2559,7 @@ export const en = {
       both: "Rewind conversation and files",
     },
     errors: {
+      missingImages: "Some images could not be restored.",
       failed: "Failed to rewind agent",
     },
   },
@@ -2958,6 +2963,11 @@ export const en = {
         description: "Receive notifications from agents, terminals, and plugins on this device",
         pausedDescription: "All notifications, including plugins, are paused on this device",
       },
+      hidePreviews: {
+        label: "Hide notification previews",
+        description: "Send generic push alerts without message or command text",
+        info: "Mobile push notifications travel through Expo and Google or Apple push servers unencrypted. Turn this on to keep code, prompts, paths, and plugin details on your device.",
+      },
       events: {
         title: "Events",
         agentPermission: {
@@ -2992,6 +3002,9 @@ export const en = {
       legacyHostTitle: "Update host for push preferences",
       legacyHostHint:
         "Update connected hosts to sync custom push notification preferences from this device",
+      legacyHidePreviewsHostTitle: "Update host to hide previews",
+      legacyHidePreviewsHostHint:
+        "Update connected hosts so push notifications strip previews before leaving your machine",
       desktop: {
         title: "System",
       },
@@ -4205,6 +4218,8 @@ type ComposerQueuePluralKey = `attachmentCount_${PluralCategory}`;
 type ComposerAttachmentsPluralKey = `kindImage_${PluralCategory}`;
 type ProjectConfirmationPluralKey =
   `${"workspaceCount" | "agentCount" | "runningAgentCount"}_${PluralCategory}`;
+type LabelDeletePluralKey = `deleteMessage_${PluralCategory}`;
+type ProjectSuggestionsPluralKey = `addSelected_${PluralCategory}`;
 
 // i18next plural categories differ by locale, so locale catalogs may add the
 // explicit v4 suffixes they need while retaining the canonical fallback keys.
@@ -4228,4 +4243,18 @@ export type TranslationResources = TranslationResourcesBase & {
           Partial<Record<ProjectConfirmationPluralKey, string>>;
       };
     };
+  workspaceLabels: TranslationResourcesBase["workspaceLabels"] & {
+    manage: TranslationResourcesBase["workspaceLabels"]["manage"] &
+      Partial<Record<LabelDeletePluralKey, string>>;
+  };
+  onboarding: TranslationResourcesBase["onboarding"] & {
+    setup: TranslationResourcesBase["onboarding"]["setup"] & {
+      steps: TranslationResourcesBase["onboarding"]["setup"]["steps"] & {
+        projects: TranslationResourcesBase["onboarding"]["setup"]["steps"]["projects"] & {
+          suggestions: TranslationResourcesBase["onboarding"]["setup"]["steps"]["projects"]["suggestions"] &
+            Partial<Record<ProjectSuggestionsPluralKey, string>>;
+        };
+      };
+    };
+  };
 };

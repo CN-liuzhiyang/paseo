@@ -526,6 +526,10 @@ export const es: TranslationResources = {
       insertAndSend: "Insertar transcripción y enviar",
       failed: "Fallo en el dictado:{{error}}",
       failedRetry: "El dictado falló. Toca reintentar.",
+      empty: {
+        noAudio: "No se grabó audio. ¿Otra app está usando el micrófono?",
+        noTranscript: "No se devolvió ninguna transcripción. Toca reintentar.",
+      },
     },
     question: {
       responseFailed: "No se pudo enviar tu respuesta. Inténtalo de nuevo.",
@@ -2584,6 +2588,7 @@ export const es: TranslationResources = {
       both: "Rebobinar conversaciones y archivos",
     },
     errors: {
+      missingImages: "No se pudieron restaurar algunas imágenes.",
       failed: "No se pudo rebobinar el agente",
     },
   },
@@ -2950,6 +2955,11 @@ export const es: TranslationResources = {
         pausedDescription:
           "Todas las notificaciones, incluidas las de plugins, están en pausa en este dispositivo",
       },
+      hidePreviews: {
+        label: "Ocultar vistas previas de notificaciones",
+        description: "Enviar alertas push genéricas sin texto de mensajes ni comandos",
+        info: "Las notificaciones push móviles pasan sin cifrar por los servidores de Expo y Google o Apple. Activa esto para mantener el código, los prompts, las rutas y los detalles de plugins en tu dispositivo.",
+      },
       events: {
         title: "Eventos",
         agentPermission: {
@@ -2984,6 +2994,9 @@ export const es: TranslationResources = {
       legacyHostTitle: "Actualiza el host para preferencias push",
       legacyHostHint:
         "Actualiza los hosts conectados para sincronizar preferencias de notificaciones push desde este dispositivo",
+      legacyHidePreviewsHostTitle: "Actualiza el host para ocultar vistas previas",
+      legacyHidePreviewsHostHint:
+        "Actualiza los hosts conectados para quitar las vistas previas de las notificaciones push antes de salir de tu equipo",
       desktop: {
         title: "Sistema",
       },

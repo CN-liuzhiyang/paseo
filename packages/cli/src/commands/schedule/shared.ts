@@ -1,3 +1,4 @@
+import { parseSafeInteger } from "../../utils/integer.js";
 import type { DaemonTarget } from "../../utils/daemon-target.js";
 import { connectToDaemon, getDaemonHost } from "../../utils/client.js";
 import type { CommandError, CommandOptions } from "../../output/index.js";
@@ -13,6 +14,7 @@ import type {
   UpdateScheduleNewAgentConfig,
 } from "./types.js";
 import { parseDuration } from "../../utils/duration.js";
+import { resolveCallerPath } from "../../utils/paths.js";
 import { parseModelOption, resolveProviderAndModel } from "../../utils/provider-model.js";
 import { everyMsToFiveFieldCron } from "@getpaseo/protocol/schedule/cadence";
 import { z } from "zod";
@@ -361,7 +363,7 @@ function parseCreateTarget(
     buildNewAgentTarget({
       provider: options.provider,
       workspaceId,
-      cwd: cwdInput,
+      cwd: cwdInput && resolveCallerPath(cwdInput, options.daemonTarget),
       modeId,
       thinkingOptionId,
       archiveOnFinish: options.archiveOnFinish,
@@ -476,6 +478,7 @@ function resolveRunOnCreate(
 }
 
 export interface ScheduleUpdateOptionsInput extends AutomationFlags {
+  daemonTarget: DaemonTarget;
   clearOn?: boolean;
   clock?: boolean;
   id: string;
@@ -732,7 +735,7 @@ function buildNewAgentConfigPatch(
         message: "--cwd cannot be empty",
       } satisfies CommandError;
     }
-    patch.cwd = trimmed;
+    patch.cwd = resolveCallerPath(trimmed, options.daemonTarget);
   }
   const workspaceId = parseUpdateWorkspace(options);
   if (workspaceId !== undefined) {
@@ -758,8 +761,8 @@ function parseUpdateWorkspace(options: ScheduleUpdateOptionsInput): string | nul
 }
 
 function parsePositiveInt(value: string, flag: string): number {
-  const parsed = Number.parseInt(value, 10);
-  if (!Number.isInteger(parsed) || parsed <= 0) {
+  const parsed = parseSafeInteger(value);
+  if (parsed === undefined || parsed <= 0) {
     throw {
       code: "INVALID_INTEGER",
       message: `${flag} must be a positive integer`,
