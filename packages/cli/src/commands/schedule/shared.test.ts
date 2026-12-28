@@ -414,7 +414,9 @@ describe("parseScheduleUpdateInput", () => {
     const options = { ...updateOptions, cwd: " ./beta " };
     expect(parseScheduleUpdateInput(options).newAgentConfig?.cwd).toBe(resolve("beta"));
     const daemonTarget = selectDaemonTarget({ host: "dev:12345" }, {});
-    expect(parseScheduleUpdateInput({ ...options, daemonTarget }).newAgentConfig?.cwd).toBe("./beta");
+    expect(parseScheduleUpdateInput({ ...options, daemonTarget }).newAgentConfig?.cwd).toBe(
+      "./beta",
+    );
   });
 
   test.each([false, true])("patches archiveOnFinish to %s", (archiveOnFinish) => {

@@ -191,10 +191,7 @@ async function runProviderModelsJson(
   return attemptRun(1);
 }
 
-function assertClaudeModels(
-  data: ProviderModel[],
-  { expectNewerModels = false } = {},
-): void {
+function assertClaudeModels(data: ProviderModel[], { expectNewerModels = false } = {}): void {
   const byId = new Map(data.map((model) => [model.id, model]));
 
   assert.strictEqual(byId.size, data.length, "claude model IDs should be unique");
