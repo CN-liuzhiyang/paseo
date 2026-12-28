@@ -18,7 +18,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { realpathSync } from "node:fs";
 import { access, mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve as resolvePath } from "node:path";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { z } from "zod";
 
 import { createTestLogger } from "../../test-utils/test-logger.js";
@@ -627,6 +627,7 @@ function createGitHubServiceStub(): ForgeService {
       headRepositorySshUrl: null,
       headRepositoryUrl: null,
       isCrossRepository: false,
+      headTrust: { trusted: true },
     }),
     getCurrentPullRequestStatus: async () => null,
     createPullRequest: async () => ({
@@ -1044,14 +1045,25 @@ describe("bundled Paseo skill", () => {
       );
       const section = skill.split("Materialize the selected profile into the call:")[1]!;
       const bullets = section.split(/\r?\n\r?\n/)[1]!;
-      const fieldNames = (text: string) =>
-        new Set([...text.matchAll(/`([a-zA-Z]+)`/g)].map((match) => match[1]!));
       const { tools } = await client.listTools();
       const tool = tools.find((entry) => entry.name === "list_profiles")!;
-      // The description names the fields to copy between "copy its" and "into create_agent".
-      const copyClause = tool.description!.split("copy its")[1]!.split("into create_agent")[0]!;
-      const advertised = [...fieldNames(copyClause)];
-      expect([...fieldNames(bullets)].sort()).toEqual(advertised.sort());
+      const expected = [
+        ["provider", "model", "provider/model", "provider"],
+        ["modeId", "settings.modeId"],
+        ["thinkingOptionId", "settings.thinkingOptionId"],
+        ["systemPrompt", "settings.systemPrompt"],
+        ["options", "settings.features"],
+      ];
+      const instructions = tool.description!.split("create_agent")[1]!.split(/\.\s/)[0]!;
+      const mappingFields = (clause: string) =>
+        [...clause.matchAll(/`([^`]+)`/g)]
+          .map((match) => match[1]!.replace(/^create_agent\./, ""))
+          .filter((field) => field !== "profile");
+      for (const clauses of [instructions.split(","), bullets.split(/\r?\n/)]) {
+        const mappings = clauses.map(mappingFields);
+        expect(mappings).toHaveLength(expected.length);
+        expect(mappings).toEqual(expect.arrayContaining(expected));
+      }
       // Every `settings.X` destination must be a setting create_agent accepts.
       const createAgent = tools.find((entry) => entry.name === "create_agent")!;
       const settingsSchema = (
@@ -1062,9 +1074,6 @@ describe("bundled Paseo skill", () => {
       ).settings;
       const accepted = Object.keys(settingsSchema?.properties ?? {});
       const destinations = [...bullets.matchAll(/`settings\.([a-zA-Z]+)`/g)].map((m) => m[1]!);
-      const mappings = bullets.split(/\r?\n/);
-      expect(mappings).toContain("- copy `systemPrompt` to `settings.systemPrompt`");
-      expect(mappings).toContain("- copy `options` to `settings.features`");
       for (const destination of destinations) expect(accepted).toContain(destination);
     } finally {
       await client.close();
@@ -7179,6 +7188,65 @@ describe("update_workspace MCP tool", () => {
   });
 });
 
+describe("schedule working directories", () => {
+  const cases = [
+    ["packages/api", resolvePath(REPO_CWD, "packages/api")],
+    ["~/notes", join(homedir(), "notes")],
+    ["~", homedir()],
+    [REPO_CWD, REPO_CWD],
+  ];
+
+  async function setup() {
+    const { agentManager, agentStorage, spies } = createTestDeps();
+    const caller = createManagedAgent({
+      provider: "opencode",
+      cwd: REPO_CWD,
+      currentModeId: "build",
+      config: { title: "Parent agent", model: "openai/gpt-5.5" },
+    });
+    spies.agentManager.getAgent.mockReturnValue(caller);
+    const stored = createStoredSchedule({
+      prompt: "say hello",
+      cadence: { type: "every", everyMs: 300000 },
+      target: { type: "new-agent", config: { provider: "opencode", cwd: REPO_CWD } },
+    });
+    let patch: UpdateScheduleInput | undefined;
+    const service: Pick<ScheduleService, "createOrReplace" | "inspect" | "update"> = {
+      createOrReplace: async (input) => createStoredSchedule(input),
+      inspect: async () => stored,
+      update: async (input) => {
+        patch = input;
+        return stored;
+      },
+    };
+    const server = await createAgentMcpServer({
+      agentManager,
+      agentStorage,
+      providerSnapshotManager: createOpenCodeManager().manager,
+      scheduleService: service as ScheduleService,
+      callerAgentId: caller.id,
+      logger: createTestLogger(),
+    });
+    return { server, getPatch: () => patch };
+  }
+
+  it.each(cases)("creates a schedule with cwd %s", async (cwd, expected) => {
+    const { server } = await setup();
+    const response = await registeredTool(server, "create_schedule").handler({
+      prompt: "say hello",
+      cron: "*/5 * * * *",
+      cwd,
+    });
+    expect(response.structuredContent.target).toMatchObject({ config: { cwd: expected } });
+  });
+
+  it.each(cases)("updates a schedule with cwd %s", async (cwd, expected) => {
+    const { server, getPatch } = await setup();
+    await registeredTool(server, "update_schedule").handler({ id: "schedule-1", cwd });
+    expect(getPatch()).toEqual({ id: "schedule-1", newAgentConfig: { cwd: expected } });
+  });
+});
+
 describe("create_schedule MCP tool", () => {
   const logger = createTestLogger();
 
@@ -7919,7 +7987,7 @@ describe("update_schedule MCP tool", () => {
       id: "schedule-1",
       provider: "codex/gpt-5.4",
       mode: "full-access",
-      cwd: "/home/user/project",
+      cwd: REPO_CWD,
       expiresIn: "1h",
     });
 
@@ -7930,7 +7998,7 @@ describe("update_schedule MCP tool", () => {
         provider: "codex",
         model: "gpt-5.4",
         modeId: "full-access",
-        cwd: "/home/user/project",
+        cwd: REPO_CWD,
       },
     });
     expect(updateInput?.expiresAt).toEqual(expect.any(String));

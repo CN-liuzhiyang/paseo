@@ -526,6 +526,10 @@ export const fr: TranslationResources = {
       insertAndSend: "Insérer la transcription et envoyer",
       failed: "Échec de la dictée : {{error}}",
       failedRetry: "La dictée a échoué. Appuyez sur Réessayer.",
+      empty: {
+        noAudio: "Aucun son n'a été enregistré. Une autre app utilise-t-elle le micro ?",
+        noTranscript: "Aucune transcription reçue. Appuyez sur Réessayer.",
+      },
     },
     question: {
       responseFailed: "Impossible d’envoyer votre réponse. Réessayez.",
@@ -2599,6 +2603,7 @@ export const fr: TranslationResources = {
       both: "Revenir en arrière sur la conversation et les fichiers",
     },
     errors: {
+      missingImages: "Certaines images n’ont pas pu être restaurées.",
       failed: "Impossible de faire revenir l’agent en arrière",
     },
   },
@@ -3010,6 +3015,11 @@ export const fr: TranslationResources = {
         pausedDescription:
           "Toutes les notifications, y compris celles des plugins, sont suspendues sur cet appareil",
       },
+      hidePreviews: {
+        label: "Masquer les aperçus des notifications",
+        description: "Envoyer des alertes push génériques sans texte de message ni commande",
+        info: "Les notifications push mobiles transitent sans chiffrement par les serveurs d’Expo et de Google ou d’Apple. Activez cette option pour garder le code, les prompts, les chemins et les détails des plugins sur votre appareil.",
+      },
       events: {
         title: "Événements",
         agentPermission: {
@@ -3045,6 +3055,9 @@ export const fr: TranslationResources = {
       legacyHostTitle: "Mettez à jour l’hôte pour les préférences push",
       legacyHostHint:
         "Mettez à jour les hôtes connectés pour synchroniser les préférences de notifications push de cet appareil",
+      legacyHidePreviewsHostTitle: "Mettez à jour l’hôte pour masquer les aperçus",
+      legacyHidePreviewsHostHint:
+        "Mettez à jour les hôtes connectés pour retirer les aperçus des notifications push avant qu’elles ne quittent votre machine",
       desktop: {
         title: "Système",
       },

@@ -1,8 +1,9 @@
-import { requireSourcesSupport } from "./source.js";
+import { resolve } from "node:path";
 import { describe, expect, test, vi } from "vitest";
 import { Command } from "commander";
 import * as scheduleShared from "./shared.js";
 import { runRunOnceCommand } from "./run-once.js";
+import { requireSourcesSupport } from "./source.js";
 import { runUpdateCommand } from "./update.js";
 
 import { selectDaemonTarget } from "../../utils/daemon-target.js";
@@ -40,6 +41,8 @@ const baseCron = {
   cron: "0 9 * * *",
   provider: "claude",
 };
+
+const updateOptions = { id: "abc", daemonTarget: baseOptions.daemonTarget };
 
 describe("parseScheduleCreateInput cwd/host validation", () => {
   test("no host, no cwd → defaults to process.cwd()", () => {
@@ -385,11 +388,11 @@ describe("schedule workspace output", () => {
 
 describe("parseScheduleUpdateInput", () => {
   test("--workspace binds and --no-workspace clears", () => {
-    expect(parseScheduleUpdateInput({ id: "abc", workspace: " wks_weekly " })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, workspace: " wks_weekly " })).toEqual({
       id: "abc",
       newAgentConfig: { workspaceId: "wks_weekly" },
     });
-    expect(parseScheduleUpdateInput({ id: "abc", clearWorkspace: true })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, clearWorkspace: true })).toEqual({
       id: "abc",
       newAgentConfig: { workspaceId: null },
     });
@@ -397,61 +400,70 @@ describe("parseScheduleUpdateInput", () => {
 
   test("rejects passing both --workspace and --no-workspace", () => {
     expect(() =>
-      parseScheduleUpdateInput({ id: "abc", workspace: "wks_weekly", clearWorkspace: true }),
+      parseScheduleUpdateInput({ ...updateOptions, workspace: "wks_weekly", clearWorkspace: true }),
     ).toThrow(expect.objectContaining({ code: "CONFLICTING_WORKSPACE" }));
   });
 
   test("rejects an empty --workspace", () => {
-    expect(() => parseScheduleUpdateInput({ id: "abc", workspace: "  " })).toThrow(
+    expect(() => parseScheduleUpdateInput({ ...updateOptions, workspace: "  " })).toThrow(
       expect.objectContaining({ code: "INVALID_WORKSPACE" }),
     );
   });
 
+  test("resolves relative directories only for local updates", () => {
+    const options = { ...updateOptions, cwd: " ./beta " };
+    expect(parseScheduleUpdateInput(options).newAgentConfig?.cwd).toBe(resolve("beta"));
+    const daemonTarget = selectDaemonTarget({ host: "dev:12345" }, {});
+    expect(parseScheduleUpdateInput({ ...options, daemonTarget }).newAgentConfig?.cwd).toBe(
+      "./beta",
+    );
+  });
+
   test.each([false, true])("patches archiveOnFinish to %s", (archiveOnFinish) => {
-    expect(parseScheduleUpdateInput({ id: "abc", archiveOnFinish })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, archiveOnFinish })).toEqual({
       id: "abc",
       newAgentConfig: { archiveOnFinish },
     });
   });
 
   test("rejects calls with no fields to update", () => {
-    expect(() => parseScheduleUpdateInput({ id: "abc" })).toThrow(
+    expect(() => parseScheduleUpdateInput({ ...updateOptions })).toThrow(
       expect.objectContaining({ code: "NO_UPDATES" }),
     );
   });
 
   test("parses prompt and name updates", () => {
-    expect(parseScheduleUpdateInput({ id: "abc", prompt: "  hello  ", name: "  named  " })).toEqual(
-      {
-        id: "abc",
-        name: "named",
-        prompt: "hello",
-      },
-    );
+    expect(
+      parseScheduleUpdateInput({ ...updateOptions, prompt: "  hello  ", name: "  named  " }),
+    ).toEqual({
+      id: "abc",
+      name: "named",
+      prompt: "hello",
+    });
   });
 
   test("name set to empty string clears the name", () => {
-    expect(parseScheduleUpdateInput({ id: "abc", name: "" })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, name: "" })).toEqual({
       id: "abc",
       name: null,
     });
   });
 
   test("rejects empty prompt", () => {
-    expect(() => parseScheduleUpdateInput({ id: "abc", prompt: "   " })).toThrow(
+    expect(() => parseScheduleUpdateInput({ ...updateOptions, prompt: "   " })).toThrow(
       expect.objectContaining({ code: "INVALID_PROMPT" }),
     );
   });
 
   test("compiles --every cadence to cron", () => {
-    expect(parseScheduleUpdateInput({ id: "abc", every: "5m" })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, every: "5m" })).toEqual({
       id: "abc",
       cadence: { type: "cron", expression: "*/5 * * * *" },
     });
   });
 
   test("parses --cron cadence", () => {
-    expect(parseScheduleUpdateInput({ id: "abc", cron: "30 9 * * *" })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, cron: "30 9 * * *" })).toEqual({
       id: "abc",
       cadence: { type: "cron", expression: "30 9 * * *" },
     });
@@ -459,11 +471,7 @@ describe("parseScheduleUpdateInput", () => {
 
   test("parses --cron cadence with --timezone", () => {
     expect(
-      parseScheduleUpdateInput({
-        id: "abc",
-        cron: "30 9 * * *",
-        timezone: "Europe/Zurich",
-      }),
+      parseScheduleUpdateInput({ ...updateOptions, cron: "30 9 * * *", timezone: "Europe/Zurich" }),
     ).toEqual({
       id: "abc",
       cadence: { type: "cron", expression: "30 9 * * *", timezone: "Europe/Zurich" },
@@ -471,13 +479,13 @@ describe("parseScheduleUpdateInput", () => {
   });
 
   test("rejects passing both --every and --cron", () => {
-    expect(() => parseScheduleUpdateInput({ id: "abc", every: "5m", cron: "0 9 * * *" })).toThrow(
-      expect.objectContaining({ code: "INVALID_CADENCE" }),
-    );
+    expect(() =>
+      parseScheduleUpdateInput({ ...updateOptions, every: "5m", cron: "0 9 * * *" }),
+    ).toThrow(expect.objectContaining({ code: "INVALID_CADENCE" }));
   });
 
   test("rejects --timezone without --cron", () => {
-    expect(() => parseScheduleUpdateInput({ id: "abc", timezone: "Europe/Zurich" })).toThrow(
+    expect(() => parseScheduleUpdateInput({ ...updateOptions, timezone: "Europe/Zurich" })).toThrow(
       expect.objectContaining({ code: "INVALID_TIME_ZONE" }),
     );
   });
@@ -485,7 +493,7 @@ describe("parseScheduleUpdateInput", () => {
   test("parses provider/model shorthand and explicit mode", () => {
     expect(
       parseScheduleUpdateInput({
-        id: "abc",
+        ...updateOptions,
         provider: "codex/gpt-5",
         mode: "full-access",
         cwd: "/tmp/proj",
@@ -502,40 +510,40 @@ describe("parseScheduleUpdateInput", () => {
   });
 
   test("--mode with empty value clears the modeId", () => {
-    expect(parseScheduleUpdateInput({ id: "abc", mode: "" })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, mode: "" })).toEqual({
       id: "abc",
       newAgentConfig: { modeId: null },
     });
   });
 
   test("rejects empty --cwd", () => {
-    expect(() => parseScheduleUpdateInput({ id: "abc", cwd: "   " })).toThrow(
+    expect(() => parseScheduleUpdateInput({ ...updateOptions, cwd: "   " })).toThrow(
       expect.objectContaining({ code: "INVALID_CWD" }),
     );
   });
 
   test("--max-runs sets a positive integer; --no-max-runs clears", () => {
-    expect(parseScheduleUpdateInput({ id: "abc", maxRuns: "3" })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, maxRuns: "3" })).toEqual({
       id: "abc",
       maxRuns: 3,
     });
-    expect(parseScheduleUpdateInput({ id: "abc", clearMaxRuns: true })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, clearMaxRuns: true })).toEqual({
       id: "abc",
       maxRuns: null,
     });
   });
 
   test("rejects passing both --max-runs and --no-max-runs", () => {
-    expect(() => parseScheduleUpdateInput({ id: "abc", maxRuns: "3", clearMaxRuns: true })).toThrow(
-      expect.objectContaining({ code: "CONFLICTING_MAX_RUNS" }),
-    );
+    expect(() =>
+      parseScheduleUpdateInput({ ...updateOptions, maxRuns: "3", clearMaxRuns: true }),
+    ).toThrow(expect.objectContaining({ code: "CONFLICTING_MAX_RUNS" }));
   });
 
   test("--expires-in computes an absolute timestamp; --no-expires-in clears", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
     try {
-      expect(parseScheduleUpdateInput({ id: "abc", expiresIn: "1h" })).toEqual({
+      expect(parseScheduleUpdateInput({ ...updateOptions, expiresIn: "1h" })).toEqual({
         id: "abc",
         expiresAt: "2026-01-01T01:00:00.000Z",
       });
@@ -543,7 +551,7 @@ describe("parseScheduleUpdateInput", () => {
       vi.useRealTimers();
     }
 
-    expect(parseScheduleUpdateInput({ id: "abc", clearExpires: true })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, clearExpires: true })).toEqual({
       id: "abc",
       expiresAt: null,
     });
@@ -551,7 +559,7 @@ describe("parseScheduleUpdateInput", () => {
 
   test("rejects passing both --expires-in and --no-expires-in", () => {
     expect(() =>
-      parseScheduleUpdateInput({ id: "abc", expiresIn: "1h", clearExpires: true }),
+      parseScheduleUpdateInput({ ...updateOptions, expiresIn: "1h", clearExpires: true }),
     ).toThrow(expect.objectContaining({ code: "CONFLICTING_EXPIRES" }));
   });
 });
@@ -577,11 +585,11 @@ describe("--deliver", () => {
   });
 
   test("update sets the target, and false (from --no-deliver) clears it", () => {
-    expect(parseScheduleUpdateInput({ id: "abc", deliver: "chat:general" })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, deliver: "chat:general" })).toEqual({
       id: "abc",
       delivery: { channel: "chat", to: "general" },
     });
-    expect(parseScheduleUpdateInput({ id: "abc", deliver: false })).toEqual({
+    expect(parseScheduleUpdateInput({ ...updateOptions, deliver: false })).toEqual({
       id: "abc",
       delivery: null,
     });
@@ -681,16 +689,18 @@ describe("compileEveryPresetToCron", () => {
 });
 
 describe("automation flags", () => {
+  const options = { ...updateOptions, id: "one" };
+
   test("sends only the requested action patch fields", () => {
-    expect(parseScheduleUpdateInput({ id: "one", timeout: "5s" })).toEqual({
+    expect(parseScheduleUpdateInput({ ...options, timeout: "5s" })).toEqual({
       id: "one",
       actionConfig: { timeoutMs: 5000 },
     });
-    expect(parseScheduleUpdateInput({ id: "one", param: ["text=hi"] })).toEqual({
+    expect(parseScheduleUpdateInput({ ...options, param: ["text=hi"] })).toEqual({
       id: "one",
       actionConfig: { params: { text: "hi" } },
     });
-    expect(parseScheduleUpdateInput({ id: "one", action: "other" })).toEqual({
+    expect(parseScheduleUpdateInput({ ...options, action: "other" })).toEqual({
       id: "one",
       actionConfig: { action: "other" },
     });
@@ -730,13 +740,13 @@ describe("automation flags", () => {
     expect(() => parseScheduleCreateInput({ ...baseOptions, action: "echo" })).toThrow();
   });
   test("replaces or clears event triggers and removes clock triggers", () => {
-    expect(parseScheduleUpdateInput({ id: "one", clearOn: true, clock: false })).toEqual({
+    expect(parseScheduleUpdateInput({ ...options, clearOn: true, clock: false })).toEqual({
       id: "one",
       triggers: [],
       cadence: { type: "none" },
     });
     expect(() =>
-      parseScheduleUpdateInput({ id: "one", clearOn: true, on: ["demo:ping"] }),
+      parseScheduleUpdateInput({ ...options, clearOn: true, on: ["demo:ping"] }),
     ).toThrow();
   });
   test("rejects new parameters against old daemons", () => {

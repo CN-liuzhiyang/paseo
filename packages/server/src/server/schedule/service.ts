@@ -97,6 +97,27 @@ function firstRunAt(
   return runOnCreate ? now : computeNextRunAt(cadence, now);
 }
 
+function nextRunAfterSlot(
+  schedule: StoredSchedule,
+  scheduledFor: string | undefined,
+  now: Date,
+): string | null {
+  const { cadence } = schedule;
+  if (cadence.type === "none") {
+    return null;
+  }
+  // A final slot has no successor until its run limit is raised or cleared.
+  let next: Date;
+  if (schedule.nextRunAt) {
+    next = new Date(schedule.nextRunAt);
+  } else if (scheduledFor) {
+    next = computeNextRunAt(cadence, new Date(scheduledFor));
+  } else {
+    return null;
+  }
+  return advanceNextRunAtPast(cadence, next, now).toISOString();
+}
+
 function trimOptionalName(value: string | null | undefined): string | null {
   if (typeof value !== "string") {
     return null;
@@ -1060,18 +1081,12 @@ export class ScheduleService {
         return completeSchedule(updated, now);
       }
 
-      if (
-        updated.status === "active" &&
-        updated.nextRunAt &&
-        new Date(updated.nextRunAt).getTime() <= now.getTime()
-      ) {
-        if (updated.cadence.type === "none") return { ...updated, nextRunAt: null };
-        let nextRunAt = computeNextRunAt(updated.cadence, new Date(updated.nextRunAt));
-        while (nextRunAt.getTime() <= now.getTime()) {
-          nextRunAt = computeNextRunAt(updated.cadence, nextRunAt);
+      if (updated.status === "active") {
+        const nextRunAt = nextRunAfterSlot(updated, updated.runs.at(-1)?.scheduledFor, now);
+        if (nextRunAt !== updated.nextRunAt) {
+          updated.nextRunAt = nextRunAt;
+          dirty = true;
         }
-        updated = { ...updated, nextRunAt: nextRunAt?.toISOString() ?? null };
-        dirty = true;
       }
 
       if (dirty) {
@@ -1344,17 +1359,12 @@ export class ScheduleService {
           ...updated,
           nextRunAt: null,
         };
-      } else if (updated.cadence.type !== "none") {
-        // A final slot has no successor until its run limit is raised or cleared.
+      } else {
         // Every runner invocation has a recorded run with this id.
         const finishedRun = completedRuns.find((run) => run.id === params.runId)!;
-        const nextRunAt = updated.nextRunAt
-          ? new Date(updated.nextRunAt)
-          : computeNextRunAt(updated.cadence, new Date(finishedRun.scheduledFor));
-        // Move an overdue cursor past a long run without advancing a future one twice.
         updated = {
           ...updated,
-          nextRunAt: advanceNextRunAtPast(updated.cadence, nextRunAt, now).toISOString(),
+          nextRunAt: nextRunAfterSlot(updated, finishedRun.scheduledFor, now),
         };
       }
 

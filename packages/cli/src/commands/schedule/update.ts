@@ -39,8 +39,15 @@ export async function runUpdateCommand(
   _command: Command,
 ): Promise<ListResult<InspectRow>> {
   const input = parseScheduleUpdateInput({
-    ...options,
+    daemonTarget: options.daemonTarget,
     id,
+    on: options.on,
+    clearOn: options.clearOn,
+    clock: options.clock,
+    action: options.action,
+    param: options.param,
+    paramsJson: options.paramsJson,
+    timeout: options.timeout,
     every: options.every,
     cron: options.cron,
     timezone: options.timezone,

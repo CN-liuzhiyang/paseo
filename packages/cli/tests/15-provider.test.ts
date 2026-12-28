@@ -51,7 +51,7 @@ interface ProviderDiagnostic {
   diagnostic: string;
 }
 
-const EXPECTED_CLAUDE_MODELS = [
+const ADDITIONAL_CLAUDE_MODELS = [
   {
     id: "claude-opus-5-6",
     model: "Opus 5.6",
@@ -83,16 +83,6 @@ const EXPECTED_CLAUDE_MODELS = [
     descriptionFragment: "Previous release",
   },
   {
-    id: "claude-opus-4-8[1m]",
-    model: "Opus 4.8 1M",
-    descriptionFragment: "1M context window",
-  },
-  {
-    id: "claude-opus-4-8",
-    model: "Opus 4.8",
-    descriptionFragment: "Previous release",
-  },
-  {
     id: "claude-sonnet-5-6",
     model: "Sonnet 5.6",
     descriptionFragment: "Best for everyday tasks",
@@ -103,9 +93,32 @@ const EXPECTED_CLAUDE_MODELS = [
     descriptionFragment: "Previous release",
   },
   {
+    id: "claude-haiku-5-5",
+    model: "Haiku 5.5",
+    descriptionFragment: "Fastest",
+  },
+] as const;
+
+const BASELINE_CLAUDE_MODELS = [
+  {
+    id: "claude-opus-4-8[1m]",
+    model: "Opus 4.8 1M",
+    descriptionFragment: "1M context window",
+  },
+  {
+    id: "claude-opus-4-8",
+    model: "Opus 4.8",
+    descriptionFragment: "Previous release",
+  },
+  {
     id: "claude-sonnet-5",
     model: "Sonnet 5",
     descriptionFragment: "Previous release",
+  },
+  {
+    id: "claude-sonnet-5[1m]",
+    model: "Sonnet 5 1M",
+    descriptionFragment: "1M context window",
   },
   {
     id: "claude-opus-4-7[1m]",
@@ -138,44 +151,27 @@ const EXPECTED_CLAUDE_MODELS = [
     descriptionFragment: "Most capable",
   },
   {
-    id: "claude-haiku-5-5",
-    model: "Haiku 5.5",
-    descriptionFragment: "Fastest",
-  },
-  {
     id: "claude-haiku-4-5",
     model: "Haiku 4.5",
     descriptionFragment: "Previous release",
   },
 ] as const;
 
-const EXPECTED_CLAUDE_CONTEXT_MODELS = [
-  {
-    id: "claude-sonnet-5[1m]",
-    model: "Sonnet 5 1M",
-    descriptionFragment: "1M context window",
-  },
-] as const;
-
-const EXPECTED_CLAUDE_CATALOG_MODELS = [
-  ...new Map(
-    [...EXPECTED_CLAUDE_MODELS, ...EXPECTED_CLAUDE_CONTEXT_MODELS].map((model) => [
-      model.id,
-      model,
-    ]),
-  ).values(),
-];
+const FABLE_MODEL_ORDER = ["claude-fable-5-2", "claude-fable-5-1", "claude-fable-5"] as const;
 
 let claudeModelIdsFromJson: string[] = [];
 let claudeModelsFromJson: ProviderModel[] = [];
 
 const ctx = await createE2ETestContext({ timeout: 120000 });
 
-async function runProviderModelsJson(provider: string): Promise<ProviderModel[]> {
+async function runProviderModelsJson(
+  provider: string,
+  paseo = ctx.paseo,
+): Promise<ProviderModel[]> {
   const transientNeedles = ["transport closed", "timed out", "timeout", "socket", "econn"];
 
   async function attemptRun(attempt: number): Promise<ProviderModel[]> {
-    const result = await ctx.paseo(["provider", "models", provider, "--json"]);
+    const result = await paseo(["provider", "models", provider, "--json"]);
     if (result.exitCode === 0) {
       return JSON.parse(result.stdout.trim()) as ProviderModel[];
     }
@@ -195,12 +191,19 @@ async function runProviderModelsJson(provider: string): Promise<ProviderModel[]>
   return attemptRun(1);
 }
 
-function assertClaudeModels(data: ProviderModel[]): void {
+function assertClaudeModels(data: ProviderModel[], { expectNewerModels = false } = {}): void {
   const byId = new Map(data.map((model) => [model.id, model]));
 
   assert.strictEqual(byId.size, data.length, "claude model IDs should be unique");
+  assert(
+    data.every((model) => model.model && model.id && model.description),
+    "every claude model should include model, id, and description fields",
+  );
 
-  for (const expectedModel of EXPECTED_CLAUDE_CATALOG_MODELS) {
+  const expectedModels = expectNewerModels
+    ? [...BASELINE_CLAUDE_MODELS, ...ADDITIONAL_CLAUDE_MODELS]
+    : BASELINE_CLAUDE_MODELS;
+  for (const expectedModel of expectedModels) {
     const actualModel = byId.get(expectedModel.id);
     assert(actualModel, `claude output should include ${expectedModel.id}`);
     assert.strictEqual(
@@ -214,12 +217,15 @@ function assertClaudeModels(data: ProviderModel[]): void {
     );
   }
 
-  const fable52Index = data.findIndex((model) => model.id === "claude-fable-5-2");
-  assert.deepStrictEqual(
-    data.slice(fable52Index, fable52Index + 3).map((model) => model.id),
-    ["claude-fable-5-2", "claude-fable-5-1", "claude-fable-5"],
-    "Fable models should stay adjacent and newest-first",
-  );
+  const expectedFables = FABLE_MODEL_ORDER.filter((id) => byId.has(id));
+  if (expectedFables.length > 0) {
+    const firstFableIndex = data.findIndex((model) => model.id === expectedFables[0]);
+    assert.deepStrictEqual(
+      data.slice(firstFableIndex, firstFableIndex + expectedFables.length).map((model) => model.id),
+      expectedFables,
+      "Fable models should stay adjacent and newest-first",
+    );
+  }
   assert(
     !byId.has("claude-fable-5[1m]"),
     "compatibility-only Fable aliases should not appear in CLI output",
@@ -450,12 +456,8 @@ try {
       "--quiet should print the same ordered model IDs returned by --json",
     );
     assert(
-      claudeModelsFromJson.some((m) => m.id === "claude-sonnet-5-6"),
-      "captured --json output should include the current Claude everyday model id",
-    );
-    assert(
-      claudeModelsFromJson.some((m) => m.id === "claude-haiku-5-5"),
-      "captured --json output should include the current Claude quick-answer model id",
+      claudeModelsFromJson.some((m) => m.id === "claude-haiku-4-5"),
+      "captured --json output should include the baseline Claude Haiku model id",
     );
     console.log("✓ provider models --quiet outputs model IDs only\n");
   }
@@ -491,6 +493,54 @@ try {
     assert(data.diagnostic.includes("Version:"), "JSON should include the provider version");
     assert(data.diagnostic.includes("Status:"), "JSON should include provider status");
     console.log("✓ provider diagnostic --json returns structured output\n");
+  }
+
+  // Test 14: provider models includes newer Claude releases in JSON and quiet output
+  {
+    console.log("Test 14: provider models includes newer Claude releases in JSON and quiet output");
+    const { paseoHome, workDir } = await createTempDirs();
+    await writeFile(
+      join(paseoHome, "config.json"),
+      JSON.stringify({
+        version: 1,
+        agents: {
+          providers: {
+            claude: {
+              command: {
+                mode: "replace",
+                // Pin the version probe so these assertions also run on older hosts.
+                argv: [
+                  process.execPath,
+                  "-e",
+                  'if (process.argv[1] === "--version") console.log("2.1.354 (Claude Code)"); else process.exitCode = 1;',
+                  "--",
+                ],
+              },
+            },
+          },
+        },
+      }),
+    );
+    const catalogCtx = await startTestDaemon({
+      paseoHome,
+      workDir,
+      timeout: 120000,
+      env: { CLAUDE_CONFIG_DIR: join(paseoHome, ".claude") },
+    });
+    try {
+      const data = await runProviderModelsJson("claude", (args) => runPaseoCli(catalogCtx, args));
+      assertClaudeModels(data, { expectNewerModels: true });
+      const result = await runPaseoCli(catalogCtx, ["provider", "models", "claude", "--quiet"]);
+      assert.strictEqual(result.exitCode, 0, "should exit 0");
+      assert.deepStrictEqual(
+        result.stdout.trim().split("\n").filter(Boolean),
+        data.map((model) => model.id),
+        "--quiet should include the same newer model IDs returned by --json in catalog order",
+      );
+    } finally {
+      await catalogCtx.stop();
+    }
+    console.log("✓ provider models includes newer Claude releases in JSON and quiet output\n");
   }
 } finally {
   await ctx.stop();

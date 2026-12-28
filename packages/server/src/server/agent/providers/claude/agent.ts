@@ -98,6 +98,7 @@ import {
   claudeQuery,
   probeClaudeLaunchVersion,
   type ClaudeLaunchVersionProbe,
+  type ClaudeSessionLaunch,
   type ClaudeOptions,
   type ClaudeQueryFactory,
 } from "./query.js";
@@ -199,7 +200,7 @@ const CLAUDE_SETTING_SOURCES: NonNullable<ClaudeOptions["settingSources"]> = [
 ];
 
 const CLAUDE_SDK_MCP_INITIALIZE_VERSION_ERROR_RE =
-  /This Claude Code(?:\s+\(version\s+(.+?)\))?\s+is too old to read MCP servers from the initialize request/i;
+  /This Claude Code(?:\s+\(version\s+(.+?)\))?\s+is too old to read MCP servers (?:from the initialize request|over stdin)/i;
 
 function matchClaudeSdkMcpInitializeVersionError(
   error: unknown,
@@ -2815,7 +2816,6 @@ class ClaudeAgentSession implements AgentSession {
   private lastOptionsModel: string | null = null;
   private lastRuntimeModel: string | null = null;
   private readonly resultMeter = new ClaudeResultMeter();
-  private compacting = false;
   private compactionMarkerOpen = false;
   private queryRestartNeeded = false;
   /** True from the moment a query's launch options are copied until the query exists. */
@@ -4382,9 +4382,7 @@ class ClaudeAgentSession implements AgentSession {
       query = claudeQuery(
         { prompt: input.iterable, options: built.options },
         {
-          runtimeSettings: this.runtimeSettings,
-          launchEnv: this.launchEnv,
-          wrap: this.wrap,
+          ...this.sessionLaunch(),
           queryFactory: this.queryFactory,
           onChildProcess: (child) => {
             this.childProcess = child;
@@ -4719,6 +4717,14 @@ class ClaudeAgentSession implements AgentSession {
     };
   }
 
+  private sessionLaunch(): ClaudeSessionLaunch {
+    return {
+      runtimeSettings: this.runtimeSettings,
+      launchEnv: this.launchEnv,
+      wrap: this.wrap,
+    };
+  }
+
   private async resolveMcpServersForLaunch(params: {
     claudeBinary: string;
     sdkEnv: Record<string, string>;
@@ -4746,8 +4752,7 @@ class ClaudeAgentSession implements AgentSession {
           executable: params.claudeBinary,
           cwd: this.config.cwd,
           env: params.sdkEnv,
-          runtimeSettings: this.runtimeSettings,
-          launchEnv: this.launchEnv,
+          ...this.sessionLaunch(),
         });
         if (supportsClaudeMcpServersViaInitialize(version)) {
           Object.assign(resolvedMcpServers, configuredExternal);
@@ -5992,7 +5997,6 @@ class ClaudeAgentSession implements AgentSession {
       }
       const status = toObjectRecord(message)?.status;
       if (status === "compacting") {
-        this.compacting = true;
         // Claude Code repeats this status every 30 seconds until the compaction
         // finishes. Each repeat used to open its own marker, and the app only ever
         // resolves one of them, so the rest stayed on "Compacting..." forever.
@@ -6105,11 +6109,10 @@ class ClaudeAgentSession implements AgentSession {
     message: Extract<SDKMessage, { type: "user" }>,
     events: AgentStreamEvent[],
   ): Promise<void> {
-    if (isSyntheticUserEntry(message)) {
-      return;
-    }
-    if (this.compacting) {
-      this.compacting = false;
+    // The compaction summary is skipped by what it is, never by being the next user message:
+    // Claude marks it synthetic (isCompactSummary in older streams), and a position-based skip
+    // swallowed the first tool result after every compaction instead.
+    if (isSyntheticUserEntry(message) || toObjectRecord(message)?.isCompactSummary === true) {
       return;
     }
     const messageId =
